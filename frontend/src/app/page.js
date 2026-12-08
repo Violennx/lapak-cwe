@@ -364,6 +364,28 @@ export default function Home() {
 
   const [newItem, setNewItem] = useState(defaultNewItem);
 
+  const [newItemFile, setNewItemFile] = useState(null);
+  const [newQrisFile, setNewQrisFile] = useState(null);
+  const [isUploadingProduct, setIsUploadingProduct] = useState(false);
+
+  const fetchProductsFromDB = async () => {
+    try {
+      const res = await fetch('/api/products');
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.products) && data.products.length > 0) {
+        // Gabungkan produk asli dari TiDB di bagian paling atas + produk contoh bawaan
+        setProductList([...data.products, ...initialProducts]);
+      }
+    } catch (err) {
+      console.error('Gagal mengambil produk dari TiDB:', err);
+    }
+  };
+
+  useEffect(() => {
+      fetchProductsFromDB();
+    }, []);
+
+    
   const requireLogin = (actionCallback) => {
     if (!currentUser) {
       setIsAuthOpen(true);
@@ -467,8 +489,9 @@ export default function Home() {
 
   // Handler Upload Foto Produk & Barcode QRIS Penjual
   const handleImageFileChange = (e) => {
-    const file = e.target.files?.[0];
+  const file = e.target.files?.[0];
     if (file) {
+      setNewItemFile(file);
       const previewUrl = URL.createObjectURL(file);
       setNewItem((prev) => ({ ...prev, image: previewUrl }));
     }
@@ -477,9 +500,10 @@ export default function Home() {
   const handleQrisFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      setNewQrisFile(file);
       const previewUrl = URL.createObjectURL(file);
       setNewItem((prev) => ({ ...prev, qrisImage: previewUrl }));
-      showToast('✓ Barcode QRIS berhasil diunggah');
+      showToast('✓ Barcode QRIS siap diunggah');
     }
   };
 
@@ -785,45 +809,103 @@ export default function Home() {
     setOrderSuccess(newOrder);
   };
 
-  const handleCreateListing = (e) => {
-    e.preventDefault();
-    if (!newItem.name || !newItem.price) return;
+  const handleCreateListing = async (e) => {
+  e.preventDefault();
+  if (!newItem.name || !newItem.price) return;
 
-    if (newItem.payment.includes('QRIS') && !newItem.qrisImage) {
-      showToast('⚠️ Silahkan upload QRIS rekening / e-wallet Anda terlebih dahulu');
-      return;
+  if (!currentUser?.id_user) {
+    showToast('⚠️ Silakan login ulang agar akun tersinkronisasi dengan database');
+    setIsAuthOpen(true);
+    return;
+  }
+
+  if (newItem.payment.includes('QRIS') && !newItem.qrisImage) {
+    showToast('⚠️ Silahkan upload QRIS rekening / e-wallet Anda terlebih dahulu');
+    return;
+  }
+
+  setIsUploadingProduct(true);
+  showToast('⏳ Mengunggah foto & menyimpan produk...');
+
+  try {
+    let uploadedImageUrl = newItem.image;
+    let uploadedQrisUrl = newItem.qrisImage || '';
+
+    // A. Upload Foto Produk ke Supabase Storage (bucket: product-images, folder: products/)
+    if (newItemFile) {
+      const ext = newItemFile.name.split('.').pop();
+      const filePath = `products/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from('product-images')
+        .upload(filePath, newItemFile);
+
+      if (uploadErr) throw new Error('Gagal upload foto produk: ' + uploadErr.message);
+
+      const { data: pubUrl } = supabase.storage
+        .from('product-images')
+        .getPublicUrl(filePath);
+      uploadedImageUrl = pubUrl.publicUrl;
     }
 
-    const created = {
-      id: Date.now(),
-      name: newItem.name,
-      price: Number(newItem.price),
-      condition: newItem.condition,
-      timeAgo: 'Baru saja',
-      category: newItem.category,
-      description: newItem.description.trim(),
-      likes: 0,
-      store: currentUser ? currentUser.name : 'fidia_mahasiswa',
-      payment: newItem.payment,
-      qrisImage: newItem.payment.includes('QRIS') ? newItem.qrisImage : '',
-      qrisLabel: newItem.payment.includes('QRIS') ? newItem.qrisLabel.trim() : '',
-      image: newItem.image,
-    };
+    // B. Upload Foto Barcode QRIS ke Supabase Storage (jika dipilih)
+    if (newItem.payment.includes('QRIS') && newQrisFile) {
+      const qrisExt = newQrisFile.name.split('.').pop();
+      const qrisPath = `products/qris-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${qrisExt}`;
+      const { error: qrisErr } = await supabase.storage
+        .from('product-images')
+        .upload(qrisPath, newQrisFile);
 
-    setProductList((prev) => [created, ...prev]);
+      if (qrisErr) throw new Error('Gagal upload foto QRIS: ' + qrisErr.message);
+
+      const { data: qrisPub } = supabase.storage
+        .from('product-images')
+        .getPublicUrl(qrisPath);
+      uploadedQrisUrl = qrisPub.publicUrl;
+    }
+
+    // C. Simpan data produk ke TiDB Cloud via /api/products
+    const res = await fetch('/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id_user: currentUser.id_user,
+        name: newItem.name,
+        price: Number(newItem.price),
+        condition: newItem.condition,
+        category: newItem.category,
+        description: newItem.description.trim(),
+        location: currentUser.city || 'Kampus CWE',
+        imageUrl: uploadedImageUrl,
+        qrisImageUrl: uploadedQrisUrl,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Gagal menyimpan produk');
+
+    await fetchProductsFromDB();
+
     setUpdateList((prev) => [
       {
         id: Date.now(),
         user: 'Iklan Tayang',
-        text: `Barang "${created.name}" berhasil dipajang di Lapak CWE!`,
+        text: `Barang "${newItem.name}" berhasil dipajang di Lapak CWE!`,
         time: 'Baru saja',
         isPromo: true,
       },
       ...prev,
     ]);
+
     setNewItem(defaultNewItem);
-    showToast(`✓ "${created.name}" berhasil ditayangkan!`);
+    setNewItemFile(null);
+    setNewQrisFile(null);
+    showToast(`✓ "${newItem.name}" berhasil ditayangkan ke database!`);
     setActiveNav('Saya');
+      } catch (err) {
+        showToast('❌ ' + err.message);
+      } finally {
+        setIsUploadingProduct(false);
+      }
   };
 
   // Filter Produk Beranda
