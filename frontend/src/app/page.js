@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { supabase } from '../utils/supabaseClient';
 import Navbar from '../components/Navbar';
 import ProductCard from '../components/ProductCard';
 import AuthModal from '../components/AuthModal';
@@ -221,6 +222,47 @@ export default function Home() {
   // Status Login Pengguna
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+      // Tangkap sesi login Google dari Supabase & sinkronkan ke TiDB Cloud
+    useEffect(() => {
+      const syncGoogleSession = async (session) => {
+        if (!session?.user) return;
+        const meta = session.user.user_metadata || {};
+        try {
+          const res = await fetch('/api/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'google',
+              name: meta.full_name || meta.name || session.user.email.split('@')[0],
+              email: session.user.email,
+              avatar: meta.avatar_url || meta.picture || '',
+            }),
+          });
+          const data = await res.json();
+          if (res.ok && data.user) {
+            setCurrentUser(data.user);
+          }
+        } catch (err) {
+          console.error('Gagal sinkronisasi Google ke TiDB:', err);
+        }
+      };
+
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (session) syncGoogleSession(session);
+      });
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' && session) {
+          syncGoogleSession(session);
+          showToast('✓ Berhasil masuk dengan akun Google!');
+        }
+      });
+
+      return () => subscription.unsubscribe();
+    }, []);
+  
 
   // Pop-up Pemberitahuan Barang Terlarang & Aturan
   const [isRulesOpen, setIsRulesOpen] = useState(false);
@@ -3079,11 +3121,12 @@ export default function Home() {
                   <span>›</span>
                 </button>
                 <button
-                  onClick={() => {
-                    setIsSettingsOpen(false);
-                    setCurrentUser(null);
-                    setIsAuthOpen(true);
-                  }}
+                  onClick={async () => {
+                  await supabase.auth.signOut();
+                  setIsSettingsOpen(false);
+                  setCurrentUser(null);
+                  setIsAuthOpen(true);
+                }}
                   className="w-full flex items-center justify-between p-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-bold cursor-pointer"
                 >
                   <span>🚪 Keluar dari Akun</span>

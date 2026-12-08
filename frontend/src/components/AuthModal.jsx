@@ -1,28 +1,28 @@
 'use client';
 
 import { useState } from 'react';
+import { supabase } from '@/utils/supabaseClient';
 
 export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
-  // Mengatur perpindahan tampilan sesuai sketsa: 'login' | 'register' | 'verify'
   const [step, setStep] = useState('login');
   const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
+  const [loading, setLoading] = useState(false);
 
-  // Data akun terdaftar (menyimpan hasil pendaftaran sementara di frontend)
   const [registeredUser, setRegisteredUser] = useState({
-    name: 'fidia_mahasiswa',
-    email: 'fidia@poltekcwe.ac.id',
-    password: '123456',
-    phone: '085213835168',
-    city: 'Bekasi',
-    gender: 'Perempuan',
-    birthDate: '2005-05-14',
+    name: '',
+    email: '',
+    password: '',
+    phone: '',
+    city: '',
+    gender: 'Laki-laki',
+    birthDate: '',
   });
 
   // State Form Login
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  // State Form Daftar Akun (sesuai urutan sketsa)
+  // State Form Daftar Akun
   const [regForm, setRegForm] = useState({
     name: '',
     email: '',
@@ -40,55 +40,97 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
 
   if (!isOpen) return null;
 
-  // 1. Proses Login Biasa
-  const handleLoginSubmit = (e) => {
+  // 1. Proses Login Biasa ke TiDB Cloud
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     if (!loginEmail || !loginPassword) return;
 
-    // Cocokkan dengan akun yang baru didaftarkan atau izinkan login demo
-    const userData =
-      loginEmail.toLowerCase() === registeredUser.email.toLowerCase()
-        ? registeredUser
-        : {
-            ...registeredUser,
-            name: loginEmail.split('@')[0],
-            email: loginEmail,
-          };
-
+    setLoading(true);
     setStatusMessage({ type: '', text: '' });
-    onLoginSuccess(userData);
-    onClose();
+
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'login',
+          email: loginEmail.trim(),
+          password: loginPassword,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStatusMessage({ type: 'error', text: data.error || 'Gagal login.' });
+        setLoading(false);
+        return;
+      }
+
+      onLoginSuccess(data.user);
+      onClose();
+    } catch (err) {
+      setStatusMessage({ type: 'error', text: 'Terjadi kesalahan jaringan: ' + err.message });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // 2. Proses Sign in with Google
-  const handleGoogleLogin = () => {
-    const googleUser = {
-      name: 'Fidia Neysiamesi',
-      email: 'fidia.cwe@gmail.com',
-      phone: '081234567890',
-      city: 'Bekasi (Kampus CWE)',
-      gender: 'Perempuan',
-      birthDate: '2005-05-14',
-      loginMethod: 'Google',
-    };
-    setStatusMessage({ type: '', text: '' });
-    onLoginSuccess(googleUser);
-    onClose();
-  };
+  // 2. Proses Sign in with Google Asli via Supabase OAuth
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setStatusMessage({ type: 'info', text: 'Mengarahkan ke halaman pilih akun Google...' });
 
-  // 3. Proses Buat Akun -> Lanjut ke Verifikasi Email
-  const handleRegisterSubmit = (e) => {
-    e.preventDefault();
-    setRegisteredUser(regForm);
-    const newCode = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedOtp(newCode);
-    setOtpSent(true);
-    setOtpInput('');
-    setStatusMessage({
-      type: 'info',
-      text: `Kode OTP telah dikirim ke ${regForm.email}. (Simulasi kode OTP: ${newCode})`,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+      },
     });
-    setStep('verify');
+
+    if (error) {
+      setStatusMessage({ type: 'error', text: 'Gagal memulai login Google: ' + error.message });
+      setLoading(false);
+    }
+  };
+
+  // 3. Proses Buat Akun -> Simpan ke TiDB Cloud -> Lanjut ke Verifikasi OTP
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setStatusMessage({ type: '', text: '' });
+
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'register',
+          ...regForm,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStatusMessage({ type: 'error', text: data.error || 'Gagal mendaftar.' });
+        setLoading(false);
+        return;
+      }
+
+      setRegisteredUser(regForm);
+      const newCode = Math.floor(100000 + Math.random() * 900000).toString();
+      setGeneratedOtp(newCode);
+      setOtpSent(true);
+      setOtpInput('');
+      setStatusMessage({
+        type: 'info',
+        text: `Akun tersimpan di database! Kode OTP untuk ${regForm.email}: ${newCode}`,
+      });
+      setStep('verify');
+    } catch (err) {
+      setStatusMessage({ type: 'error', text: 'Gagal terhubung ke server: ' + err.message });
+    } finally {
+      setLoading(false);
+    }
   };
 
   // 4. Kirim Ulang Kode OTP
@@ -102,7 +144,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
     });
   };
 
-  // 5. Verifikasi OTP -> Kembali ke Halaman Login (Login Ulang)
+  // 5. Verifikasi OTP -> Kembali ke Halaman Login
   const handleVerifyOtp = (e) => {
     e.preventDefault();
     if (otpInput.trim() !== generatedOtp) {
@@ -198,7 +240,6 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
               />
             </div>
 
-            {/* Tautan Daftar Akun sesuai sketsa */}
             <div className="flex items-center justify-between text-xs pt-0.5">
               <span className="text-gray-500">Belum punya akun mahasiswa?</span>
               <button
@@ -215,9 +256,10 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
 
             <button
               type="submit"
-              className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer"
+              disabled={loading}
+              className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer"
             >
-              Masuk ke Beranda
+              {loading ? 'Memproses...' : 'Masuk ke Beranda'}
             </button>
 
             <div className="relative flex py-1 items-center">
@@ -229,8 +271,9 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
             {/* Tombol Sign in with Google */}
             <button
               type="button"
+              disabled={loading}
               onClick={handleGoogleLogin}
-              className="w-full border border-gray-300 hover:bg-gray-50 text-gray-800 font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2.5 transition cursor-pointer"
+              className="w-full border border-gray-300 hover:bg-gray-50 disabled:opacity-60 text-gray-800 font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2.5 transition cursor-pointer"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -346,9 +389,10 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
 
             <button
               type="submit"
-              className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm mt-2 transition cursor-pointer"
+              disabled={loading}
+              className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm mt-2 transition cursor-pointer"
             >
-              Buat Akun
+              {loading ? 'Menyimpan Akun...' : 'Buat Akun'}
             </button>
 
             <p className="text-center text-xs text-gray-500 pt-1">
