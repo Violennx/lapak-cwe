@@ -810,7 +810,7 @@ const handleCheckoutCart = async (e) => {
     ]);
     setCart([]);
     setCartOrderSuccess(true);
-  };
+
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalCartPrice = cart.reduce(
@@ -3798,3 +3798,4 @@ const handleCheckoutCart = async (e) => {
       )}
     </div>
   );
+};
