@@ -649,168 +649,143 @@ export default function Home() {
   };
 
   // Fungsi Keranjang Belanja
-// Fungsi Keranjang Belanja (Sinkron TiDB Cloud)
-const handleAddToCart = async (product) => {
-  const isDummy = initialProducts.some((d) => d.id === product.id && d.store === product.store);
+  // Fungsi Keranjang Belanja (Sinkron TiDB Cloud)
+      const handleAddToCart = async (product) => {
+        const isDummy = initialProducts.some((d) => d.id === product.id && d.store === product.store);
 
-  setCart((prev) => {
-    const existing = prev.find((item) => item.product.id === product.id);
-    if (existing) {
-      return prev.map((item) =>
-        item.product.id === product.id
-          ? { ...item, quantity: item.quantity + 1 }
-          : item
-      );
-    }
-    return [...prev, { product, quantity: 1 }];
-  });
-  showToast(`✓ "${product.name}" masuk ke keranjang`);
+        setCart((prev) => {
+          const existing = prev.find((item) => item.product.id === product.id);
+          if (existing) {
+            return prev.map((item) =>
+              item.product.id === product.id
+                ? { ...item, quantity: item.quantity + 1 }
+                : item
+            );
+          }
+          return [...prev, { product, quantity: 1 }];
+        });
+        showToast(`✓ "${product.name}" masuk ke keranjang`);
 
-  if (currentUser?.id_user && !isDummy) {
-    await fetch('/api/cart', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id_user: currentUser.id_user,
-        id_barang: product.id,
-        jumlah: 1,
-      }),
-    });
-  }
-};
+        if (currentUser?.id_user && !isDummy) {
+          await fetch('/api/cart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id_user: currentUser.id_user,
+              id_barang: product.id,
+              jumlah: 1,
+            }),
+          });
+        }
+      };
 
-const handleUpdateCartQty = async (productId, delta) => {
-  const target = cart.find((item) => item.product.id === productId);
-  if (!target) return;
-  const nextQty = target.quantity + delta;
+      const handleUpdateCartQty = async (productId, delta) => {
+        const target = cart.find((item) => item.product.id === productId);
+        if (!target) return;
+        const nextQty = target.quantity + delta;
 
-  setCart((prev) =>
-    prev
-      .map((item) =>
-        item.product.id === productId ? { ...item, quantity: nextQty } : item
-      )
-      .filter((item) => item.quantity > 0)
-  );
+        setCart((prev) =>
+          prev
+            .map((item) =>
+              item.product.id === productId ? { ...item, quantity: nextQty } : item
+            )
+            .filter((item) => item.quantity > 0)
+        );
 
-  const isDummy = initialProducts.some((d) => d.id === productId);
-  if (currentUser?.id_user && !isDummy) {
-    await fetch('/api/cart', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id_user: currentUser.id_user,
-        id_barang: productId,
-        jumlah: nextQty,
-      }),
-    });
-  }
-};
+        const isDummy = initialProducts.some((d) => d.id === productId);
+        if (currentUser?.id_user && !isDummy) {
+          await fetch('/api/cart', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id_user: currentUser.id_user,
+              id_barang: productId,
+              jumlah: nextQty,
+            }),
+          });
+        }
+      };
 
-const handleRemoveFromCart = async (productId) => {
-  setCart((prev) => prev.filter((item) => item.product.id !== productId));
+    const handleRemoveFromCart = async (productId) => {
+      setCart((prev) => prev.filter((item) => item.product.id !== productId));
 
-  const isDummy = initialProducts.some((d) => d.id === productId);
-  if (currentUser?.id_user && !isDummy) {
-    await fetch(`/api/cart?id_user=${currentUser.id_user}&id_barang=${productId}`, {
-      method: 'DELETE',
-    });
-  }
-};
+      const isDummy = initialProducts.some((d) => d.id === productId);
+      if (currentUser?.id_user && !isDummy) {
+        await fetch(`/api/cart?id_user=${currentUser.id_user}&id_barang=${productId}`, {
+          method: 'DELETE',
+        });
+      }
+    };
 
-const handleCheckoutCart = async (e) => {
-  e.preventDefault();
-  if (cart.length === 0) return;
+    const handleCheckoutCart = async (e) => {
+      e.preventDefault();
+      if (cart.length === 0) return;
 
-  if (!currentUser) {
-    setIsAuthOpen(true);
-    return;
-  }
+      if (!currentUser) {
+        setIsAuthOpen(true);
+        return;
+      }
 
-  const dbItems = cart
-    .filter(
-      (item) =>
-        !initialProducts.some(
-          (d) => d.id === item.product.id && d.store === item.product.store
+      const dbItems = cart
+        .filter(
+          (item) =>
+            !initialProducts.some(
+              (d) => d.id === item.product.id && d.store === item.product.store
+            )
         )
-    )
-    .map((item) => ({
-      id_barang: item.product.id,
-      price: item.product.price,
-      quantity: item.quantity,
-    }));
+        .map((item) => ({
+          id_barang: item.product.id,
+          price: item.product.price,
+          quantity: item.quantity,
+        }));
 
-  if (currentUser.id_user && dbItems.length > 0) {
-    const res = await fetch('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id_user: currentUser.id_user,
-        items: dbItems,
-        payment: selectedPayment,
-        location: codLocation,
-        fromCart: true,
-      }),
-    });
-    if (!res.ok) {
-      const errData = await res.json();
-      showToast('❌ ' + (errData.error || 'Gagal checkout keranjang'));
-      return;
-    }
-    await fetchUserCartAndOrders(currentUser.id_user);
-  } else {
-    const newOrders = cart.map((item, idx) => ({
-      id: Date.now() + idx,
-      product: {
-        ...item.product,
-        name: item.quantity > 1 ? `${item.product.name} (${item.quantity}x)` : item.product.name,
-        price: item.product.price * item.quantity,
-      },
-      payment: selectedPayment,
-      location: codLocation,
-      date: 'Baru saja',
-    }));
-    setOrders((prev) => [...newOrders, ...prev]);
-  }
+      if (currentUser.id_user && dbItems.length > 0) {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id_user: currentUser.id_user,
+            items: dbItems,
+            payment: selectedPayment,
+            location: codLocation,
+            fromCart: true,
+          }),
+        });
+        if (!res.ok) {
+          const errData = await res.json();
+          showToast('❌ ' + (errData.error || 'Gagal checkout keranjang'));
+          return;
+        }
+        await fetchUserCartAndOrders(currentUser.id_user);
+      } else {
+        const newOrders = cart.map((item, idx) => ({
+          id: Date.now() + idx,
+          product: {
+            ...item.product,
+            name: item.quantity > 1 ? `${item.product.name} (${item.quantity}x)` : item.product.name,
+            price: item.product.price * item.quantity,
+          },
+          payment: selectedPayment,
+          location: codLocation,
+          date: 'Baru saja',
+        }));
+        setOrders((prev) => [...newOrders, ...prev]);
+      }
 
-    setUpdateList((prev) => [
-      {
-        id: Date.now(),
-        user: 'Checkout Keranjang Berhasil',
-        text: `Kamu memesan ${cart.length} jenis barang (${selectedPayment} - ${codLocation}).`,
-        time: 'Baru saja',
-        isPromo: false,
-      },
-    ...prev,
-    ]);
-    setCart([]);
-    setCartOrderSuccess(true);
-  };
-    const newOrders = cart.map((item, idx) => ({
-      id: Date.now() + idx,
-      product: {
-        ...item.product,
-        name: item.quantity > 1 ? `${item.product.name} (${item.quantity}x)` : item.product.name,
-        price: item.product.price * item.quantity,
-      },
-      payment: selectedPayment,
-      location: codLocation,
-      date: 'Baru saja',
-    }));
-
-    setOrders((prev) => [...newOrders, ...prev]);
-    setUpdateList((prev) => [
-      {
-        id: Date.now(),
-        user: 'Checkout Keranjang Berhasil',
-        text: `Kamu memesan ${cart.length} jenis barang (${selectedPayment} - ${codLocation}).`,
-        time: 'Baru saja',
-        isPromo: false,
-      },
-      ...prev,
-    ]);
-    setCart([]);
-    setCartOrderSuccess(true);
-
+        setUpdateList((prev) => [
+          {
+            id: Date.now(),
+            user: 'Checkout Keranjang Berhasil',
+            text: `Kamu memesan ${cart.length} jenis barang (${selectedPayment} - ${codLocation}).`,
+            time: 'Baru saja',
+            isPromo: false,
+          },
+        ...prev,
+        ]);
+        setCart([]);
+        setCartOrderSuccess(true);
+      
+      };
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalCartPrice = cart.reduce(
