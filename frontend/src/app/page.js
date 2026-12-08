@@ -262,6 +262,32 @@ export default function Home() {
 
       return () => subscription.unsubscribe();
     }, []);
+
+    // Muat keranjang & riwayat transaksi dari TiDB saat user login
+  const fetchUserCartAndOrders = async (userId) => {
+    if (!userId) return;
+    try {
+      const [cartRes, orderRes] = await Promise.all([
+        fetch(`/api/cart?id_user=${userId}`),
+        fetch(`/api/orders?id_user=${userId}`),
+      ]);
+      const cartData = await cartRes.json();
+      const orderData = await orderRes.json();
+      if (cartRes.ok && Array.isArray(cartData.cart)) setCart(cartData.cart);
+      if (orderRes.ok && Array.isArray(orderData.orders)) setOrders(orderData.orders);
+    } catch (err) {
+      console.error('Gagal memuat keranjang/pesanan:', err);
+    }
+  };
+
+  useEffect(() => {
+      if (currentUser?.id_user) {
+        fetchUserCartAndOrders(currentUser.id_user);
+      } else {
+        setCart([]);
+        setOrders([]);
+      }
+    }, [currentUser]);
   
 
   // Pop-up Pemberitahuan Barang Terlarang & Aturan
@@ -623,46 +649,142 @@ export default function Home() {
   };
 
   // Fungsi Keranjang Belanja
-  const handleAddToCart = (product) => {
-    setCart((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [...prev, { product, quantity: 1 }];
+// Fungsi Keranjang Belanja (Sinkron TiDB Cloud)
+const handleAddToCart = async (product) => {
+  const isDummy = initialProducts.some((d) => d.id === product.id && d.store === product.store);
+
+  setCart((prev) => {
+    const existing = prev.find((item) => item.product.id === product.id);
+    if (existing) {
+      return prev.map((item) =>
+        item.product.id === product.id
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      );
+    }
+    return [...prev, { product, quantity: 1 }];
+  });
+  showToast(`✓ "${product.name}" masuk ke keranjang`);
+
+  if (currentUser?.id_user && !isDummy) {
+    await fetch('/api/cart', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id_user: currentUser.id_user,
+        id_barang: product.id,
+        jumlah: 1,
+      }),
     });
-    showToast(`✓ "${product.name}" masuk ke keranjang`);
-  };
+  }
+};
 
-  const handleUpdateCartQty = (productId, delta) => {
-    setCart((prev) =>
-      prev
-        .map((item) =>
-          item.product.id === productId
-            ? { ...item, quantity: item.quantity + delta }
-            : item
+const handleUpdateCartQty = async (productId, delta) => {
+  const target = cart.find((item) => item.product.id === productId);
+  if (!target) return;
+  const nextQty = target.quantity + delta;
+
+  setCart((prev) =>
+    prev
+      .map((item) =>
+        item.product.id === productId ? { ...item, quantity: nextQty } : item
+      )
+      .filter((item) => item.quantity > 0)
+  );
+
+  const isDummy = initialProducts.some((d) => d.id === productId);
+  if (currentUser?.id_user && !isDummy) {
+    await fetch('/api/cart', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id_user: currentUser.id_user,
+        id_barang: productId,
+        jumlah: nextQty,
+      }),
+    });
+  }
+};
+
+const handleRemoveFromCart = async (productId) => {
+  setCart((prev) => prev.filter((item) => item.product.id !== productId));
+
+  const isDummy = initialProducts.some((d) => d.id === productId);
+  if (currentUser?.id_user && !isDummy) {
+    await fetch(`/api/cart?id_user=${currentUser.id_user}&id_barang=${productId}`, {
+      method: 'DELETE',
+    });
+  }
+};
+
+const handleCheckoutCart = async (e) => {
+  e.preventDefault();
+  if (cart.length === 0) return;
+
+  if (!currentUser) {
+    setIsAuthOpen(true);
+    return;
+  }
+
+  const dbItems = cart
+    .filter(
+      (item) =>
+        !initialProducts.some(
+          (d) => d.id === item.product.id && d.store === item.product.store
         )
-        .filter((item) => item.quantity > 0)
-    );
-  };
+    )
+    .map((item) => ({
+      id_barang: item.product.id,
+      price: item.product.price,
+      quantity: item.quantity,
+    }));
 
-  const handleRemoveFromCart = (productId) => {
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
-  };
-
-  const handleCheckoutCart = (e) => {
-    e.preventDefault();
-    if (cart.length === 0) return;
-
-    if (!currentUser) {
-      setIsAuthOpen(true);
+  if (currentUser.id_user && dbItems.length > 0) {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id_user: currentUser.id_user,
+        items: dbItems,
+        payment: selectedPayment,
+        location: codLocation,
+        fromCart: true,
+      }),
+    });
+    if (!res.ok) {
+      const errData = await res.json();
+      showToast('❌ ' + (errData.error || 'Gagal checkout keranjang'));
       return;
     }
+    await fetchUserCartAndOrders(currentUser.id_user);
+  } else {
+    const newOrders = cart.map((item, idx) => ({
+      id: Date.now() + idx,
+      product: {
+        ...item.product,
+        name: item.quantity > 1 ? `${item.product.name} (${item.quantity}x)` : item.product.name,
+        price: item.product.price * item.quantity,
+      },
+      payment: selectedPayment,
+      location: codLocation,
+      date: 'Baru saja',
+    }));
+    setOrders((prev) => [...newOrders, ...prev]);
+  }
 
+    setUpdateList((prev) => [
+      {
+        id: Date.now(),
+        user: 'Checkout Keranjang Berhasil',
+        text: `Kamu memesan ${cart.length} jenis barang (${selectedPayment} - ${codLocation}).`,
+        time: 'Baru saja',
+        isPromo: false,
+      },
+    ...prev,
+    ]);
+    setCart([]);
+    setCartOrderSuccess(true);
+  };
     const newOrders = cart.map((item, idx) => ({
       id: Date.now() + idx,
       product: {
@@ -1053,6 +1175,7 @@ export default function Home() {
                   type="button"
                   onClick={() => {
                     setCart([]);
+                    if (currentUser?.id_user) fetch('/api/cart?id_user=' + currentUser.id_user, { method: 'DELETE' });
                     showToast('🗑️ Keranjang dikosongkan');
                   }}
                   className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
@@ -3675,4 +3798,3 @@ export default function Home() {
       )}
     </div>
   );
-}
