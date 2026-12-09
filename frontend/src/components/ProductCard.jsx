@@ -56,9 +56,17 @@ export default function ProductCard({ product, isLiked, onToggleLike, onSelectPr
 
       {/* Baris 3: Avatar & Nama Penjual */}
       <div className="flex items-center gap-1.5 mt-1.5">
-        <div className="w-4 h-4 rounded-full bg-teal-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
-          {product.store.charAt(0).toUpperCase()}
-        </div>
+          {product.sellerAvatar ? (
+          <img
+            src={product.sellerAvatar}
+            alt={product.store}
+            className="w-4 h-4 rounded-full object-cover border border-gray-200 shrink-0"
+          />
+        ) : (
+          <div className="w-4 h-4 rounded-full bg-teal-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+            {product.store.charAt(0).toUpperCase()}
+          </div>
+        )}
         <span className="text-xs text-gray-600 truncate">{product.store}</span>
       </div>
     </div>
