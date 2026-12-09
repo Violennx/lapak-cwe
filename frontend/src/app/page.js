@@ -253,27 +253,6 @@ export default function Home() {
         if (session) syncGoogleSession(session);
       });
 
-          // Sinkronkan daftar mengikuti (followers) dari TiDB saat user login
-    useEffect(() => {
-      const loadFollowedStores = async () => {
-        if (!currentUser?.id_user) {
-          setFollowedStores([]);
-          return;
-        }
-        try {
-          const followRes = await fetch(`/api/followers?id_user=${currentUser.id_user}`);
-          const followData = await followRes.json();
-          if (followRes.ok && Array.isArray(followData.following)) {
-            setFollowedStores(followData.following.map((f) => f.nama));
-          }
-        } catch (err) {
-          console.error('Gagal memuat daftar mengikuti:', err);
-        }
-      };
-
-      loadFollowedStores();
-    }, [currentUser]);
-
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((event, session) => {
@@ -444,6 +423,27 @@ export default function Home() {
     }
     actionCallback();
   };
+
+  // Sinkronkan daftar mengikuti (followers) dari TiDB saat user login
+  useEffect(() => {
+    const loadFollowedStores = async () => {
+      if (!currentUser?.id_user) {
+        setFollowedStores([]);
+        return;
+      }
+      try {
+        const followRes = await fetch(`/api/followers?id_user=${currentUser.id_user}`);
+        const followData = await followRes.json();
+        if (followRes.ok && Array.isArray(followData.following)) {
+          setFollowedStores(followData.following.map((f) => f.nama));
+        }
+      } catch (err) {
+        console.error('Gagal memuat daftar mengikuti:', err);
+      }
+    };
+
+    loadFollowedStores();
+  }, [currentUser]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
