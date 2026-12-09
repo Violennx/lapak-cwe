@@ -347,6 +347,7 @@ export default function Home() {
     city: '',
     avatar: '',
   });
+  const [avatarFile, setAvatarFile] = useState(null);
 
   // Modal / Page States
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -424,26 +425,51 @@ export default function Home() {
     actionCallback();
   };
 
-  // Sinkronkan daftar mengikuti (followers) dari TiDB saat user login
+  // Sinkronkan profil user & daftar mengikuti (followers) dari TiDB saat user login
   useEffect(() => {
-    const loadFollowedStores = async () => {
+    const loadUserDataFromDB = async () => {
       if (!currentUser?.id_user) {
         setFollowedStores([]);
         return;
       }
       try {
+        // 1. Ambil profil terbaru dari tabel users TiDB
+        const userRes = await fetch(`/api/users?id_user=${currentUser.id_user}`);
+        const userData = await userRes.json();
+        if (userRes.ok && userData.user) {
+          const dbUser = userData.user;
+          setCurrentUser((prev) => {
+            const merged = {
+              ...prev,
+              name: dbUser.nama,
+              email: dbUser.email,
+              phone: dbUser.no_hp || '',
+              city: dbUser.alamat || 'Kampus CWE',
+              avatar: dbUser.foto_profil || prev?.avatar || '',
+              status_akun: dbUser.status_akun || 'aktif',
+              jumlah_pengikut: dbUser.jumlah_pengikut ?? 0,
+              tanggal_daftar: dbUser.tanggal_daftar,
+            };
+            if (typeof window !== 'undefined') {
+              localStorage.setItem('lapak_cwe_user', JSON.stringify(merged));
+            }
+            return merged;
+          });
+        }
+
+        // 2. Ambil daftar akun yang diikuti dari tabel followers
         const followRes = await fetch(`/api/followers?id_user=${currentUser.id_user}`);
         const followData = await followRes.json();
         if (followRes.ok && Array.isArray(followData.following)) {
           setFollowedStores(followData.following.map((f) => f.nama));
         }
       } catch (err) {
-        console.error('Gagal memuat daftar mengikuti:', err);
+        console.error('Gagal memuat data user dari TiDB:', err);
       }
     };
 
-    loadFollowedStores();
-  }, [currentUser]);
+    loadUserDataFromDB();
+  }, [currentUser?.id_user]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -658,53 +684,79 @@ export default function Home() {
   };
 
   const handleAvatarFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const previewUrl = URL.createObjectURL(file);
-      setEditProfileForm((prev) => ({ ...prev, avatar: previewUrl }));
+  const file = e.target.files?.[0];
+  if (!file) return;
+  setAvatarFile(file);
+  const previewUrl = URL.createObjectURL(file);
+  setEditProfileForm((prev) => ({ ...prev, avatar: previewUrl }));
+};
+
+const handleSaveProfile = async (e) => {
+  e.preventDefault();
+  if (!editProfileForm.name.trim()) return;
+
+  let finalAvatarUrl = editProfileForm.avatar || '';
+
+  // 1. Jika user memilih file foto profil baru, upload dulu ke Supabase Storage
+  if (avatarFile) {
+    const fileExt = avatarFile.name.split('.').pop();
+    const fileName = `avatar_${currentUser?.id_user || Date.now()}_${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('product-images') // <-- pastikan nama bucket sama dengan yang dipakai upload produk
+      .upload(fileName, avatarFile, { upsert: true });
+
+    if (uploadError) {
+      showToast('❌ Gagal upload foto ke Supabase: ' + uploadError.message);
+      return;
     }
-  };
 
-  const handleSaveProfile = async (e) => {
-      e.preventDefault();
-      if (!editProfileForm.name.trim()) return;
+    const { data: publicUrlData } = supabase.storage
+      .from('product-images')
+      .getPublicUrl(fileName);
 
-      if (currentUser?.id_user) {
-        const res = await fetch('/api/users', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id_user: currentUser.id_user,
-            nama: editProfileForm.name.trim(),
-            no_hp: editProfileForm.phone.trim(),
-            alamat: editProfileForm.city.trim(),
-            foto_profil: editProfileForm.avatar || '',
-            foto_qris: currentUser.qrisImage || '',
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          showToast('❌ ' + (data.error || 'Gagal menyimpan profil'));
-          return;
-        }
-      }
+    finalAvatarUrl = publicUrlData.publicUrl;
+  }
 
-      setCurrentUser((prev) => {
-        const updated = {
-          ...prev,
-          name: editProfileForm.name.trim(),
-          phone: editProfileForm.phone.trim(),
-          city: editProfileForm.city.trim(),
-          avatar: editProfileForm.avatar,
-        };
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('lapak_cwe_user', JSON.stringify(updated));
-        }
-        return updated;
-      });
-      setIsEditProfileOpen(false);
-      showToast('✓ Profil berhasil diperbarui');
+  // 2. Simpan perubahan profil & URL avatar permanen ke TiDB Cloud
+  if (currentUser?.id_user) {
+    const res = await fetch('/api/users', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id_user: currentUser.id_user,
+        nama: editProfileForm.name.trim(),
+        no_hp: editProfileForm.phone.trim(),
+        alamat: editProfileForm.city.trim(),
+        foto_profil: finalAvatarUrl.startsWith('blob:') ? '' : finalAvatarUrl,
+        foto_qris: currentUser.qrisImage || '',
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast('❌ ' + (data.error || 'Gagal menyimpan profil'));
+      return;
+    }
+  }
+
+  setCurrentUser((prev) => {
+    const updated = {
+      ...prev,
+      name: editProfileForm.name.trim(),
+      phone: editProfileForm.phone.trim(),
+      city: editProfileForm.city.trim(),
+      avatar: finalAvatarUrl || prev?.avatar,
     };
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('lapak_cwe_user', JSON.stringify(updated));
+    }
+    return updated;
+  });
+
+  setAvatarFile(null);
+  setIsEditProfileOpen(false);
+  showToast('✓ Profil & foto berhasil diperbarui');
+};
 
   const handleShareProfile = () => {
     const slug = (currentUser?.name || 'mahasiswa')
@@ -3182,38 +3234,38 @@ export default function Home() {
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                <span className="text-gray-500">Nama Lengkap</span>
-                <span className="font-bold text-gray-900">{currentUser.name}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                <span className="text-gray-500">Email</span>
-                <span className="font-semibold text-gray-900">{currentUser.email}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                <span className="text-gray-500">No. HP / WhatsApp</span>
-                <span className="font-semibold text-gray-900">
-                  {currentUser.phone || '085213835168'}
-                </span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                <span className="text-gray-500">Lokasi / Kota</span>
-                <span className="font-semibold text-gray-900">
-                  {currentUser.city || 'Bekasi'}
-                </span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                <span className="text-gray-500">Jenis Kelamin</span>
-                <span className="font-semibold text-gray-900">
-                  {currentUser.gender || 'Perempuan'}
-                </span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-gray-500">Tanggal Lahir</span>
-                <span className="font-semibold text-gray-900">
-                  {currentUser.birthDate || '2005-05-14'}
-                </span>
-              </div>
+              <div className="flex justify-between py-2.5 border-b border-gray-100 text-sm">
+              <span className="text-gray-500">Nama Lengkap</span>
+              <span className="font-semibold text-gray-900">{currentUser?.name || '-'}</span>
+            </div>
+            <div className="flex justify-between py-2.5 border-b border-gray-100 text-sm">
+              <span className="text-gray-500">Email</span>
+              <span className="font-semibold text-gray-900">{currentUser?.email || '-'}</span>
+            </div>
+            <div className="flex justify-between py-2.5 border-b border-gray-100 text-sm">
+              <span className="text-gray-500">No. HP / WhatsApp</span>
+              <span className="font-semibold text-gray-900">{currentUser?.phone || 'Belum diisi'}</span>
+            </div>
+            <div className="flex justify-between py-2.5 border-b border-gray-100 text-sm">
+              <span className="text-gray-500">Lokasi / Kampus</span>
+              <span className="font-semibold text-gray-900">{currentUser?.city || 'Kampus CWE'}</span>
+            </div>
+            <div className="flex justify-between py-2.5 border-b border-gray-100 text-sm">
+              <span className="text-gray-500">Status Akun</span>
+              <span className="font-semibold text-emerald-600 capitalize">{currentUser?.status_akun || 'Aktif'}</span>
+            </div>
+            <div className="flex justify-between py-2.5 text-sm">
+              <span className="text-gray-500">Bergabung Sejak</span>
+              <span className="font-semibold text-gray-900">
+                {currentUser?.tanggal_daftar
+                  ? new Date(currentUser.tanggal_daftar).toLocaleDateString('id-ID', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : 'Des 2026'}
+              </span>
+            </div>
             </div>
 
             <div className="flex gap-2 pt-1">
