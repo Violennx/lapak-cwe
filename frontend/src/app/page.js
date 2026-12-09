@@ -304,7 +304,7 @@ export default function Home() {
   const [orders, setOrders] = useState([]);
 
   // State Follow Penjual, Jumlah Pengikut, Halaman Profil Penjual & Ulasan Produk
-  const [followedSellers, setFollowedSellers] = useState(['shinewithme_']);
+  const [followedSellers, setFollowedSellers] = useState([]);
   const [sellerFollowers, setSellerFollowers] = useState(initialSellerFollowers);
   const [selectedSeller, setSelectedSeller] = useState(null);
   const [sellerPageTab, setSellerPageTab] = useState('produk');
@@ -429,7 +429,7 @@ export default function Home() {
   useEffect(() => {
     const loadUserDataFromDB = async () => {
       if (!currentUser?.id_user) {
-        setFollowedStores([]);
+        setFollowedSellers([]);
         return;
       }
       try {
@@ -461,7 +461,7 @@ export default function Home() {
         const followRes = await fetch(`/api/followers?id_user=${currentUser.id_user}`);
         const followData = await followRes.json();
         if (followRes.ok && Array.isArray(followData.following)) {
-          setFollowedStores(followData.following.map((f) => f.nama));
+          setFollowedSellers(followData.following.map((f) => f.nama));
         }
       } catch (err) {
         console.error('Gagal memuat data user dari TiDB:', err);
@@ -502,23 +502,24 @@ export default function Home() {
 
   // Toggle Ikuti Penjual & Perbarui Jumlah Pengikut
   const toggleFollowSeller = async (sellerName) => {
-      if (!currentUser) {
-        setIsAuthOpen(true);
-        return;
-      }
+    if (!currentUser) {
+      setIsAuthOpen(true);
+      return;
+    }
 
-      setFollowedStores((prev) =>
-        prev.includes(sellerName)
-          ? prev.filter((s) => s !== sellerName)
-          : [...prev, sellerName]
-      );
+    setFollowedSellers((prev) =>
+      prev.includes(sellerName)
+        ? prev.filter((s) => s !== sellerName)
+        : [...prev, sellerName]
+    );
 
-      const targetProd = products.find((p) => p.store === sellerName && p.id_user);
-      if (
-        currentUser.id_user &&
-        targetProd?.id_user &&
-        Number(currentUser.id_user) !== Number(targetProd.id_user)
-      ) {
+    const targetProd = productList.find((p) => p.store === sellerName && p.id_user);
+    if (
+      currentUser.id_user &&
+      targetProd?.id_user &&
+      Number(currentUser.id_user) !== Number(targetProd.id_user)
+    ) {
+      try {
         const res = await fetch('/api/followers', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -529,14 +530,21 @@ export default function Home() {
         });
         const data = await res.json();
         if (res.ok) {
+          setSellerFollowers((prev) => ({
+            ...prev,
+            [sellerName]: Math.max(0, (prev[sellerName] ?? 0) + (data.isFollowing ? 1 : -1)),
+          }));
           showToast(
             data.isFollowing
               ? `✓ Kamu mulai mengikuti ${sellerName}`
               : `Berhenti mengikuti ${sellerName}`
           );
         }
+      } catch (err) {
+        console.error('Gagal memproses follow:', err);
       }
-    };
+    }
+  };
 
     
 
