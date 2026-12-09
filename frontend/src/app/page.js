@@ -247,9 +247,32 @@ export default function Home() {
         }
       };
 
+      
+
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session) syncGoogleSession(session);
       });
+
+          // Sinkronkan daftar mengikuti (followers) dari TiDB saat user login
+    useEffect(() => {
+      const loadFollowedStores = async () => {
+        if (!currentUser?.id_user) {
+          setFollowedStores([]);
+          return;
+        }
+        try {
+          const followRes = await fetch(`/api/followers?id_user=${currentUser.id_user}`);
+          const followData = await followRes.json();
+          if (followRes.ok && Array.isArray(followData.following)) {
+            setFollowedStores(followData.following.map((f) => f.nama));
+          }
+        } catch (err) {
+          console.error('Gagal memuat daftar mengikuti:', err);
+        }
+      };
+
+      loadFollowedStores();
+    }, [currentUser]);
 
       const {
         data: { subscription },
@@ -259,6 +282,8 @@ export default function Home() {
           showToast('✓ Berhasil masuk dengan akun Google!');
         }
       });
+
+      
 
       return () => subscription.unsubscribe();
     }, []);
@@ -450,54 +475,96 @@ export default function Home() {
   };
 
   // Toggle Ikuti Penjual & Perbarui Jumlah Pengikut
-  const toggleFollowSeller = (sellerName) => {
-    const isAlreadyFollowing = followedSellers.includes(sellerName);
-    setFollowedSellers((prev) =>
-      isAlreadyFollowing
-        ? prev.filter((s) => s !== sellerName)
-        : [...prev, sellerName]
-    );
-    setSellerFollowers((prev) => {
-      const currentCount = prev[sellerName] ?? 0;
-      return {
-        ...prev,
-        [sellerName]: isAlreadyFollowing
-          ? Math.max(0, currentCount - 1)
-          : currentCount + 1,
-      };
-    });
+  const toggleFollowSeller = async (sellerName) => {
+      if (!currentUser) {
+        setIsAuthOpen(true);
+        return;
+      }
 
-    if (isAlreadyFollowing) {
-      showToast(`Berhenti mengikuti ${sellerName}`);
-    } else {
-      showToast(`✓ Mengikuti lapak ${sellerName}`);
-    }
-  };
+      setFollowedStores((prev) =>
+        prev.includes(sellerName)
+          ? prev.filter((s) => s !== sellerName)
+          : [...prev, sellerName]
+      );
 
-  // Tambah Ulasan & Review Bintang pada Produk
-  const handleSubmitProductReview = (e) => {
-    e.preventDefault();
-    if (!selectedProduct || !newReviewComment.trim()) return;
-
-    const reviewerName = currentUser ? currentUser.name : 'mahasiswa_cwe';
-    const createdReview = {
-      id: Date.now(),
-      user: reviewerName,
-      rating: newReviewRating,
-      comment: newReviewComment.trim(),
-      time: 'Baru saja',
+      const targetProd = products.find((p) => p.store === sellerName && p.id_user);
+      if (
+        currentUser.id_user &&
+        targetProd?.id_user &&
+        Number(currentUser.id_user) !== Number(targetProd.id_user)
+      ) {
+        const res = await fetch('/api/followers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id_user: currentUser.id_user,
+            id_user_diikuti: targetProd.id_user,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast(
+            data.isFollowing
+              ? `✓ Kamu mulai mengikuti ${sellerName}`
+              : `Berhenti mengikuti ${sellerName}`
+          );
+        }
+      }
     };
 
-    setProductReviews((prev) => ({
-      ...prev,
-      [selectedProduct.id]: [createdReview, ...(prev[selectedProduct.id] || [])],
-    }));
+    
 
-    setNewReviewComment('');
-    setNewReviewRating(5);
-    setIsReviewFormOpen(false);
-    showToast('★ Ulasan & rating berhasil dikirim!');
-  };
+  // Tambah Ulasan & Review Bintang pada Produk
+  const handleSubmitProductReview = async (e) => {
+      e.preventDefault();
+      if (!selectedProduct || !newReviewComment.trim()) return;
+
+      if (!currentUser?.id_user) {
+        setIsAuthOpen(true);
+        return;
+      }
+
+      const isDummy = initialProducts.some(
+        (d) => d.id === selectedProduct.id && d.store === selectedProduct.store
+      );
+
+      if (!isDummy) {
+        const res = await fetch('/api/reviews', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id_user: currentUser.id_user,
+            id_barang: selectedProduct.id,
+            rating: newReviewRating,
+            komentar: newReviewComment.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast('❌ ' + (data.error || 'Gagal mengirim ulasan'));
+          return;
+        }
+      }
+
+      const reviewerName = currentUser ? currentUser.name : 'mahasiswa_cwe';
+      const createdReview = {
+        id: Date.now(),
+        user: reviewerName,
+        rating: newReviewRating,
+        comment: newReviewComment.trim(),
+        time: 'Baru saja',
+      };
+
+      setProductReviews((prev) => ({
+        ...prev,
+        [selectedProduct.id]: [createdReview, ...(prev[selectedProduct.id] || [])],
+      }));
+
+      setNewReviewComment('');
+      setNewReviewRating(5);
+      setIsReviewFormOpen(false);
+      showToast('★ Ulasan & rating berhasil dikirim!');
+    };
 
   // Toggle pilihan metode pembayaran saat upload produk
   const toggleNewItemPayment = (method) => {
@@ -598,19 +665,46 @@ export default function Home() {
     }
   };
 
-  const handleSaveProfile = (e) => {
-    e.preventDefault();
-    if (!editProfileForm.name.trim()) return;
-    setCurrentUser((prev) => ({
-      ...prev,
-      name: editProfileForm.name.trim(),
-      phone: editProfileForm.phone.trim(),
-      city: editProfileForm.city.trim(),
-      avatar: editProfileForm.avatar,
-    }));
-    setIsEditProfileOpen(false);
-    showToast('✓ Profil berhasil diperbarui');
-  };
+  const handleSaveProfile = async (e) => {
+      e.preventDefault();
+      if (!editProfileForm.name.trim()) return;
+
+      if (currentUser?.id_user) {
+        const res = await fetch('/api/users', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id_user: currentUser.id_user,
+            nama: editProfileForm.name.trim(),
+            no_hp: editProfileForm.phone.trim(),
+            alamat: editProfileForm.city.trim(),
+            foto_profil: editProfileForm.avatar || '',
+            foto_qris: currentUser.qrisImage || '',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast('❌ ' + (data.error || 'Gagal menyimpan profil'));
+          return;
+        }
+      }
+
+      setCurrentUser((prev) => {
+        const updated = {
+          ...prev,
+          name: editProfileForm.name.trim(),
+          phone: editProfileForm.phone.trim(),
+          city: editProfileForm.city.trim(),
+          avatar: editProfileForm.avatar,
+        };
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('lapak_cwe_user', JSON.stringify(updated));
+        }
+        return updated;
+      });
+      setIsEditProfileOpen(false);
+      showToast('✓ Profil berhasil diperbarui');
+    };
 
   const handleShareProfile = () => {
     const slug = (currentUser?.name || 'mahasiswa')
