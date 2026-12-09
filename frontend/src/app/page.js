@@ -1183,16 +1183,30 @@ const handleSaveProfile = async (e) => {
   const sellableCategories = categories.filter((c) => c.name !== 'Mengikuti');
 
   // Helper Ambil Info Profil Penjual
-  const getSellerInfo = (sellerName) =>
-    defaultSellerProfiles[sellerName] || {
+  const getSellerInfo = (sellerName) => {
+    const sellerProd = productList.find(
+      (p) => p.store === sellerName && p.sellerAvatar
+    );
+    const dbAvatar =
+      sellerProd?.sellerAvatar ||
+      (currentUser && currentUser.name === sellerName ? currentUser.avatar : '');
+
+    if (defaultSellerProfiles[sellerName]) {
+      return {
+        ...defaultSellerProfiles[sellerName],
+        avatar: dbAvatar || defaultSellerProfiles[sellerName].avatar || '',
+      };
+    }
+
+    return {
       responseStatus: 'Sangat Responsif',
       joinedText: 'Bergabung baru-baru ini',
       verified: true,
-      campusInfo: currentUser?.city || 'Mahasiswa Aktif · Kampus CWE',
+      campusInfo: sellerProd?.sellerCity || currentUser?.city || 'Mahasiswa Aktif · Kampus CWE',
       bio: `Lapak resmi ${sellerName} di Lapak CWE. Siap COD area kampus & pembayaran QRIS.`,
-      avatar:
-        currentUser && currentUser.name === sellerName ? currentUser.avatar : '',
+      avatar: dbAvatar,
     };
+  };
 
   // Data untuk Halaman Profil Penjual yang Sedang Dibuka
   const viewedSellerInfo = selectedSeller ? getSellerInfo(selectedSeller) : null;

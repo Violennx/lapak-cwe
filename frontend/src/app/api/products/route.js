@@ -19,6 +19,9 @@ export async function GET() {
         COALESCE(c.nama_kategori, 'Lainnya') AS category,
         COALESCE(u.nama, 'Mahasiswa CWE') AS store,
         u.foto_qris AS qrisImage,
+        u.foto_profil AS sellerAvatar,
+        u.alamat AS sellerCity,
+        u.jumlah_pengikut AS sellerFollowers,
         (
           SELECT pi.foto 
           FROM product_images pi 
