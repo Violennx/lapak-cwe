@@ -401,11 +401,19 @@ export default function Home() {
 
   const fetchProductsFromDB = async () => {
     try {
-      const res = await fetch('/api/products');
+      const res = await fetch('/api/products', { cache: 'no-store' });
       const data = await res.json();
       if (res.ok && Array.isArray(data.products) && data.products.length > 0) {
-        // Gabungkan produk asli dari TiDB di bagian paling atas + produk contoh bawaan
         setProductList([...data.products, ...initialProducts]);
+
+        // Sinkronkan jumlah pengikut tiap penjual dari TiDB Cloud
+        const followersMap = {};
+        data.products.forEach((p) => {
+          if (p.store) {
+            followersMap[p.store] = Number(p.sellerFollowers || 0);
+          }
+        });
+        setSellerFollowers((prev) => ({ ...prev, ...followersMap }));
       }
     } catch (err) {
       console.error('Gagal mengambil produk dari TiDB:', err);
@@ -413,10 +421,11 @@ export default function Home() {
   };
 
   useEffect(() => {
-      fetchProductsFromDB();
-    }, []);
+    fetchProductsFromDB();
+    const syncInterval = setInterval(fetchProductsFromDB, 5000);
+    return () => clearInterval(syncInterval);
+  }, []);
 
-    
   const requireLogin = (actionCallback) => {
     if (!currentUser) {
       setIsAuthOpen(true);
