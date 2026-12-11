@@ -1039,32 +1039,32 @@ const handleSaveProfile = async (e) => {
     });
   };
 
-  const handleSendMessage = (customText) => {
-    const textToSend = (customText || chatInput).trim();
-    if (!textToSend) return;
+  // const handleSendMessage = (customText) => {
+  //   const textToSend = (customText || chatInput).trim();
+  //   if (!textToSend) return;
 
-    setChatHistory((prev) => ({
-      ...prev,
-      [activeChatSeller]: [
-        ...(prev[activeChatSeller] || []),
-        { sender: 'me', text: textToSend },
-      ],
-    }));
-    if (!customText) setChatInput('');
+  //   setChatHistory((prev) => ({
+  //     ...prev,
+  //     [activeChatSeller]: [
+  //       ...(prev[activeChatSeller] || []),
+  //       { sender: 'me', text: textToSend },
+  //     ],
+  //   }));
+  //   if (!customText) setChatInput('');
 
-    setTimeout(() => {
-      setChatHistory((prev) => ({
-        ...prev,
-        [activeChatSeller]: [
-          ...(prev[activeChatSeller] || []),
-          {
-            sender: 'seller',
-            text: 'Siap kak, masih tersedia! Mau ketemuan COD jam berapa di kantin atau bayar via QRIS?',
-          },
-        ],
-      }));
-    }, 600);
-  };
+  //   setTimeout(() => {
+  //     setChatHistory((prev) => ({
+  //       ...prev,
+  //       [activeChatSeller]: [
+  //         ...(prev[activeChatSeller] || []),
+  //         {
+  //           sender: 'seller',
+  //           text: 'Siap kak, masih tersedia! Mau ketemuan COD jam berapa di kantin atau bayar via QRIS?',
+  //         },
+  //       ],
+  //     }));
+  //   }, 600);
+  // };
 
   const startDirectCheckout = (product) => {
     requireLogin(() => {
@@ -2356,7 +2356,7 @@ const handleSaveProfile = async (e) => {
             setSearchQuery={setSearchQuery}
             wishlistCount={likedIds.length}
             cartCount={totalCartItems}
-            unreadChatCount={Object.keys(chatHistory).length}
+            unreadChatCount={0}
             currentUser={currentUser}
             onOpenAuth={() => (currentUser ? setActiveNav('Saya') : setIsAuthOpen(true))}
             onOpenMenu={() => setIsMenuOpen(true)}
@@ -3752,111 +3752,7 @@ const handleSaveProfile = async (e) => {
         </div>
       )}
 
-      {/* MODAL RUANG CHAT PENJUAL
-      {isChatOpen && (
-        <div
-          onClick={() => setIsChatOpen(false)}
-          className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white text-gray-900 rounded-2xl max-w-md w-full overflow-hidden shadow-xl flex flex-col h-[480px]"
-          >
-            <div className="bg-teal-700 text-white px-4 py-3 flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-sm">{activeChatSeller}</h3>
-                <span className="text-[11px] text-teal-100">● Online di Kampus</span>
-              </div>
-              <button
-                onClick={() => setIsChatOpen(false)}
-                className="text-white/80 hover:text-white font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="bg-amber-50 border-b border-amber-200 px-3 py-1.5 text-[11px] text-amber-900 flex items-center justify-between gap-2">
-              <span>⚠️ Jangan berikan no. rekening / OTP ke sembarang orang.</span>
-              <button
-                onClick={openRulesInfoOnly}
-                className="font-bold underline shrink-0 cursor-pointer"
-              >
-                Aturan
-              </button>
-            </div>
-
-            <div className="flex gap-1.5 px-3 py-2 bg-gray-50 border-b border-gray-200 overflow-x-auto">
-              {Object.keys(chatHistory).map((seller) => (
-                <button
-                  key={seller}
-                  onClick={() => setActiveChatSeller(seller)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap cursor-pointer ${
-                    activeChatSeller === seller
-                      ? 'bg-teal-600 text-white'
-                      : 'bg-white border border-gray-200 text-gray-600'
-                  }`}
-                >
-                  {seller}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex-1 p-4 overflow-y-auto space-y-2.5 bg-gray-50">
-              {(chatHistory[activeChatSeller] || []).map((msg, i) => (
-                <div
-                  key={i}
-                  className={`flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div
-                    className={`max-w-[78%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${
-                      msg.sender === 'me'
-                        ? 'bg-teal-600 text-white rounded-br-none'
-                        : 'bg-white border border-gray-200 text-gray-800 rounded-bl-none'
-                    }`}
-                  >
-                    {msg.text}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="px-3 py-1.5 bg-white border-t border-gray-100 flex gap-1.5 overflow-x-auto">
-              {['Masih ready kak?', 'Bisa COD di kantin?', 'Boleh nego dikit?'].map((quick) => (
-                <button
-                  key={quick}
-                  onClick={() => handleSendMessage(quick)}
-                  className="text-[11px] bg-gray-100 hover:bg-gray-200 text-gray-700 px-2.5 py-1 rounded-full whitespace-nowrap cursor-pointer"
-                >
-                  {quick}
-                </button>
-              ))}
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSendMessage();
-              }}
-              className="p-3 bg-white border-t border-gray-200 flex gap-2"
-            >
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Tulis pesan ke penjual..."
-                className="flex-1 bg-gray-100 text-gray-900 placeholder-gray-400 rounded-full px-4 py-2 text-xs focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="bg-teal-600 hover:bg-teal-700 text-white font-semibold px-4 py-2 rounded-full text-xs cursor-pointer"
-              >
-                Kirim
-              </button>
-            </form>
-          </div>
-        </div>
-      )} */}
-
+      
       {/* HALAMAN CHAT FULL-SCREEN (TERINTEGRASI TIDB CLOUD) */}
       <ChatFullScreen
         isOpen={isChatOpen}
