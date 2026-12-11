@@ -32,7 +32,7 @@ export async function GET() {
       FROM products p
       LEFT JOIN categories c ON p.id_kategori = c.id_kategori
       LEFT JOIN users u ON p.id_user = u.id_user
-      WHERE p.status_barang = 'tersedia'
+      WHERE p.status_barang IN ('tersedia', 'dipesan', 'terjual')
       ORDER BY p.id_barang DESC
     `);
 

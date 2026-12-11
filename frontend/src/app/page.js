@@ -5,6 +5,7 @@ import { supabase } from '../utils/supabaseClient';
 import Navbar from '../components/Navbar';
 import ProductCard from '../components/ProductCard';
 import AuthModal from '../components/AuthModal';
+import ChatFullScreen from '@/components/ChatFullScreen';
 import RulesModal from '../components/RulesModal';
 import {
   categories,
@@ -362,16 +363,18 @@ export default function Home() {
 
   // State Live Chat
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [activeChatSeller, setActiveChatSeller] = useState('Thrift Anak Teknik');
-  const [chatInput, setChatInput] = useState('');
-  const [chatHistory, setChatHistory] = useState({
-    'Thrift Anak Teknik': [
-      { sender: 'seller', text: 'Halo kak! Barang masih ready ya, bisa COD di kampus hari ini.' },
-    ],
-    'Koperasi Mahasiswa': [
-      { sender: 'seller', text: 'Selamat datang di Koperasi Mahasiswa, silakan tanya stok.' },
-    ],
-  });
+  const [activeChatRoomId, setActiveChatRoomId] = useState(null);
+  // const [isChatOpen, setIsChatOpen] = useState(false);
+  // const [activeChatSeller, setActiveChatSeller] = useState('Thrift Anak Teknik');
+  // const [chatInput, setChatInput] = useState('');
+  // const [chatHistory, setChatHistory] = useState({
+  //   'Thrift Anak Teknik': [
+  //     { sender: 'seller', text: 'Halo kak! Barang masih ready ya, bisa COD di kampus hari ini.' },
+  //   ],
+  //   'Koperasi Mahasiswa': [
+  //     { sender: 'seller', text: 'Selamat datang di Koperasi Mahasiswa, silakan tanya stok.' },
+  //   ],
+  // });
 
   // State Form Jual / Upload Barang (Halaman Penuh)
   const paymentOptions = [
@@ -992,23 +995,48 @@ const handleSaveProfile = async (e) => {
   };
 
   const openChatWithSeller = (sellerName, productName = '') => {
-    setActiveChatSeller(sellerName);
-    setChatHistory((prev) => {
-      const existing = prev[sellerName] || [
-        { sender: 'seller', text: `Halo! Ada yang bisa dibantu dari ${sellerName}?` },
-      ];
-      if (productName) {
-        return {
-          ...prev,
-          [sellerName]: [
-            ...existing,
-            { sender: 'me', text: `Halo kak, apakah "${productName}" masih tersedia?` },
-          ],
-        };
+    requireLogin(async () => {
+      const targetProd =
+        (productName
+          ? productList.find((p) => p.store === sellerName && p.name === productName && p.id_user)
+          : null) || productList.find((p) => p.store === sellerName && p.id_user);
+
+      if (!targetProd?.id_user) {
+        showToast('Penjual produk contoh ini tidak terdaftar di database. Coba chat barang mahasiswa asli.');
+        return;
       }
-      return { ...prev, [sellerName]: existing };
+
+      if (Number(targetProd.id_user) === Number(currentUser?.id_user)) {
+        showToast('Tidak dapat mengirim chat ke lapak sendiri');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'init_room',
+            id_pembeli: currentUser.id_user,
+            id_penjual: targetProd.id_user,
+            id_barang: targetProd.id || null,
+            initial_text: productName
+              ? `Halo kak, apakah "${productName}" masih tersedia?`
+              : '',
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.id_room) {
+          setActiveChatRoomId(data.id_room);
+          setIsChatOpen(true);
+        } else {
+          showToast(data.error || 'Gagal membuka ruang chat');
+        }
+      } catch (err) {
+        console.error('Gagal init chat:', err);
+        showToast('Terjadi kesalahan saat membuka chat');
+      }
     });
-    setIsChatOpen(true);
   };
 
   const handleSendMessage = (customText) => {
@@ -3724,7 +3752,7 @@ const handleSaveProfile = async (e) => {
         </div>
       )}
 
-      {/* MODAL RUANG CHAT PENJUAL */}
+      {/* MODAL RUANG CHAT PENJUAL
       {isChatOpen && (
         <div
           onClick={() => setIsChatOpen(false)}
@@ -3827,7 +3855,30 @@ const handleSaveProfile = async (e) => {
             </form>
           </div>
         </div>
-      )}
+      )} */}
+
+      {/* HALAMAN CHAT FULL-SCREEN (TERINTEGRASI TIDB CLOUD) */}
+      <ChatFullScreen
+        isOpen={isChatOpen}
+        onClose={() => setIsChatOpen(false)}
+        currentUser={currentUser}
+        initialRoomId={activeChatRoomId}
+        onRefreshProducts={fetchProductsFromDB}
+        onOpenRules={openRulesInfoOnly}
+        onOpenReview={(prodInfo) => {
+          setIsChatOpen(false);
+          const found = productList.find((p) => Number(p.id) === Number(prodInfo?.id));
+          if (found) {
+            setSelectedProduct(found);
+          }
+          showToast('Silakan klik "+ Tulis Ulasan" pada halaman produk ini');
+        }}
+        onSelectSellerProfile={(sellerName) => {
+          setIsChatOpen(false);
+          setSelectedSeller(sellerName);
+        }}
+        showToast={showToast}
+      />
 
       {/* MODAL WISHLIST */}
       {isWishlistOpen && (
