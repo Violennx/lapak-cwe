@@ -509,6 +509,9 @@ export default function Home() {
             const partnerName = isSeller
               ? room.nama_pembeli || 'Calon Pembeli'
               : room.nama_penjual || 'Penjual';
+            const partnerAvatar = isSeller
+              ? room.avatar_pembeli || ''
+              : room.avatar_penjual || '';
             const itemName = room.nama_barang || 'Produk Lapak CWE';
             const offerFormatted = Number(room.harga_tawaran || 0).toLocaleString('id-ID');
             const status = String(room.status_tawaran || 'none').toLowerCase();
