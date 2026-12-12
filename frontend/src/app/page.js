@@ -557,6 +557,7 @@ export default function Home() {
               id: `room-notif-${room.id_room}`,
               roomId: room.id_room,
               partnerName,
+              partnerAvatar,
               itemName,
               user: partnerName,
               text: actionText,
@@ -3061,17 +3062,25 @@ const handleSaveProfile = async (e) => {
                         } ${notif.needsAction ? 'bg-teal-50/40' : ''}`}
                       >
                         <div className="flex items-start gap-3 min-w-0">
-                          <div
-                            className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0 ${
-                              notif.isPromo
-                                ? 'bg-red-600'
-                                : notif.needsAction
-                                ? 'bg-teal-600'
-                                : 'bg-gray-700'
-                            }`}
-                          >
-                            {notif.user.charAt(0).toUpperCase()}
-                          </div>
+                          {notif.partnerAvatar ? (
+                            <img
+                              src={notif.partnerAvatar}
+                              alt={notif.user}
+                              className="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0"
+                            />
+                          ) : (
+                            <div
+                              className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0 ${
+                                notif.isPromo
+                                  ? 'bg-red-600'
+                                  : notif.needsAction
+                                  ? 'bg-teal-600'
+                                  : 'bg-gray-700'
+                              }`}
+                            >
+                              {notif.user.charAt(0).toUpperCase()}
+                            </div>
+                          )}
                           <div className="text-sm min-w-0">
                             <p className="text-gray-800 leading-snug">
                               {!notif.isPromo && (
