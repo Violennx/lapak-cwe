@@ -478,6 +478,108 @@ export default function Home() {
     actionCallback();
   };
 
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [liveUpdateList, setLiveUpdateList] = useState([]);
+
+  // Sinkronkan jumlah pesan masuk (Navbar atas) & Pembaruan transaksi (Navbar bawah) dari TiDB
+  useEffect(() => {
+    if (!currentUser?.id_user) {
+      setUnreadChatCount(0);
+      setLiveUpdateList([]);
+      return;
+    }
+
+    const fetchChatAndUpdates = async () => {
+      try {
+        const res = await fetch(`/api/chat?id_user=${currentUser.id_user}`, {
+          cache: 'no-store',
+        });
+        const data = await res.json();
+        if (res.ok && Array.isArray(data.rooms)) {
+          // 1. Hitung total pesan belum dibaca untuk ikon chat di Navbar atas
+          const totalUnread = data.rooms.reduce(
+            (sum, room) => sum + Number(room.unread_count || 0),
+            0
+          );
+          setUnreadChatCount(totalUnread);
+
+          // 2. Susun daftar Pembaruan transaksi nyata dari chat_rooms
+          const generatedUpdates = data.rooms.map((room) => {
+            const isSeller = Number(room.id_penjual) === Number(currentUser.id_user);
+            const partnerName = isSeller
+              ? room.nama_pembeli || 'Calon Pembeli'
+              : room.nama_penjual || 'Penjual';
+            const itemName = room.nama_barang || 'Produk Lapak CWE';
+            const offerFormatted = Number(room.harga_tawaran || 0).toLocaleString('id-ID');
+            const status = String(room.status_tawaran || 'none').toLowerCase();
+            const hasUnread = Number(room.unread_count || 0) > 0;
+
+            let actionText = `mengirim pesan baru tentang "${itemName}": "${room.last_message || 'Halo kak'}"`;
+            let category = 'Aktivitas';
+            let needsAction = hasUnread;
+
+            if (status === 'pending' && isSeller) {
+              actionText = `mengajukan penawaran Rp ${offerFormatted} untuk "${itemName}" — menunggu konfirmasi Anda.`;
+              category = 'Untuk tindakan';
+              needsAction = true;
+            } else if (status === 'pending' && !isSeller) {
+              actionText = `sedang meninjau penawaran Rp ${offerFormatted} Anda untuk "${itemName}".`;
+              category = 'Aktivitas';
+            } else if (status === 'accepted') {
+              actionText = isSeller
+                ? `Anda menerima tawaran Rp ${offerFormatted} untuk "${itemName}" (Status: DIPESAN / COD).`
+                : `menerima tawaran Rp ${offerFormatted} Anda untuk "${itemName}"! Segera atur jadwal COD.`;
+              category = 'Untuk tindakan';
+              needsAction = true;
+            } else if (status === 'rejected') {
+              actionText = isSeller
+                ? `Anda menolak tawaran pada "${itemName}".`
+                : `menolak tawaran Rp ${offerFormatted} Anda untuk "${itemName}". Ajukan harga baru di chat.`;
+              category = 'Aktivitas';
+            } else if (status === 'sold') {
+              actionText = isSeller
+                ? `Transaksi selesai! "${itemName}" telah ditandai TERJUAL kepada ${partnerName}.`
+                : `menandai "${itemName}" telah TERJUAL kepada Anda. Yuk beri ulasan!`;
+              category = !isSeller ? 'Untuk tindakan' : 'Aktivitas';
+              needsAction = !isSeller;
+            }
+
+            const timeFormatted = room.last_time
+              ? new Date(room.last_time).toLocaleDateString('id-ID', {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : 'Baru saja';
+
+            return {
+              id: `room-notif-${room.id_room}`,
+              roomId: room.id_room,
+              partnerName,
+              itemName,
+              user: partnerName,
+              text: actionText,
+              time: timeFormatted,
+              category,
+              needsAction,
+              unreadCount: Number(room.unread_count || 0),
+              isPromo: false,
+            };
+          });
+
+          setLiveUpdateList(generatedUpdates);
+        }
+      } catch (err) {
+        console.error('Gagal memuat notifikasi chat & pembaruan:', err);
+      }
+    };
+
+    fetchChatAndUpdates();
+    const interval = setInterval(fetchChatAndUpdates, 5000);
+    return () => clearInterval(interval);
+  }, [currentUser?.id_user]);
+
   // Sinkronkan profil user & daftar mengikuti (followers) dari TiDB saat user login
   useEffect(() => {
     const loadUserDataFromDB = async () => {
@@ -2459,7 +2561,7 @@ const handleSaveProfile = async (e) => {
             setSearchQuery={setSearchQuery}
             wishlistCount={likedIds.length}
             cartCount={totalCartItems}
-            unreadChatCount={0}
+            unreadChatCount={unreadChatCount}
             currentUser={currentUser}
             onOpenAuth={() => (currentUser ? setActiveNav('Saya') : setIsAuthOpen(true))}
             onOpenMenu={() => setIsMenuOpen(true)}
@@ -2936,24 +3038,58 @@ const handleSaveProfile = async (e) => {
                 </div>
 
                 <div className="divide-y divide-gray-100">
-                  {updateList
-                    .filter((n) => (notifFilter === 'Promo' ? n.isPromo : true))
+                  {[...liveUpdateList, ...updateList]
+                    .filter((n) => {
+                      if (notifFilter === 'Semua') return true;
+                      if (notifFilter === 'Promo') return Boolean(n.isPromo);
+                      if (notifFilter === 'Untuk tindakan')
+                        return n.category === 'Untuk tindakan';
+                      if (notifFilter === 'Aktivitas')
+                        return !n.isPromo && n.category !== 'Untuk tindakan';
+                      return true;
+                    })
                     .map((notif) => (
-                      <div key={notif.id} className="py-3.5 flex items-start gap-3">
-                        <div
-                          className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0 ${
-                            notif.isPromo ? 'bg-red-600' : 'bg-gray-700'
-                          }`}
-                        >
-                          {notif.user.charAt(0).toUpperCase()}
+                      <div
+                        key={notif.id}
+                        onClick={() => {
+                          if (notif.partnerName) {
+                            openChatWithSeller(notif.partnerName, notif.itemName);
+                          }
+                        }}
+                        className={`py-3.5 px-2 rounded-xl flex items-start justify-between gap-3 transition ${
+                          notif.partnerName ? 'hover:bg-gray-50 cursor-pointer' : ''
+                        } ${notif.needsAction ? 'bg-teal-50/40' : ''}`}
+                      >
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0 ${
+                              notif.isPromo
+                                ? 'bg-red-600'
+                                : notif.needsAction
+                                ? 'bg-teal-600'
+                                : 'bg-gray-700'
+                            }`}
+                          >
+                            {notif.user.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="text-sm min-w-0">
+                            <p className="text-gray-800 leading-snug">
+                              {!notif.isPromo && (
+                                <span className="font-bold">{notif.user} </span>
+                              )}
+                              {notif.text}
+                            </p>
+                            <span className="text-xs text-gray-400 mt-1 block">
+                              {notif.time}
+                            </span>
+                          </div>
                         </div>
-                        <div className="text-sm">
-                          <p className="text-gray-800 leading-snug">
-                            {!notif.isPromo && <span className="font-bold">{notif.user} </span>}
-                            {notif.text}
-                          </p>
-                          <span className="text-xs text-gray-400 mt-1 block">{notif.time}</span>
-                        </div>
+
+                        {notif.needsAction && (
+                          <span className="shrink-0 mt-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">
+                            {notif.unreadCount > 0 ? notif.unreadCount : 'Baru'}
+                          </span>
+                        )}
                       </div>
                     ))}
                 </div>
@@ -3223,7 +3359,11 @@ const handleSaveProfile = async (e) => {
                 }`}
               >
                 <span className="text-lg">🔔</span>
-                <span className="absolute top-0 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
+                {liveUpdateList.filter((u) => u.needsAction).length > 0 && (
+                  <span className="absolute -top-1 right-1 min-w-[16px] h-4 px-1 bg-red-600 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center leading-none">
+                    {liveUpdateList.filter((u) => u.needsAction).length}
+                  </span>
+                )}
                 <span>Pembaruan</span>
               </button>
 
