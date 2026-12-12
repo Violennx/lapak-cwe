@@ -1885,6 +1885,24 @@ const handleSaveProfile = async (e) => {
               {/* 1. Rincian Utama Produk */}
               <div className="space-y-4">
                 <div>
+                  {String(selectedProduct.status || '').toLowerCase() === 'terjual' && (
+                    <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-semibold flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded bg-red-600 text-[10px] font-extrabold uppercase tracking-wider">
+                        TERJUAL
+                      </span>
+                      <span>Barang ini sudah terjual dan tidak dapat dibeli lagi.</span>
+                    </div>
+                  )}
+
+                  {String(selectedProduct.status || '').toLowerCase() === 'dipesan' && (
+                    <div className="mb-3 px-3.5 py-2.5 rounded-xl bg-purple-50 border border-purple-200 text-purple-900 text-xs font-semibold flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded bg-purple-700 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                        DIPESAN
+                      </span>
+                      <span>Barang sedang dalam proses COD dengan pembeli lain.</span>
+                    </div>
+                  )}
+
                   <h1 className="text-xl sm:text-2xl font-medium text-gray-900 leading-snug">
                     {selectedProduct.name}
                   </h1>
@@ -2306,27 +2324,33 @@ const handleSaveProfile = async (e) => {
           {/* Bottom Action Bar Tetap (Like, Chat, + Keranjang, Beli) */}
           <div className="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-40">
             <div className="max-w-2xl mx-auto px-3 sm:px-4 h-16 flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => toggleLike(selectedProduct.id)}
-                className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-sm font-semibold text-gray-800 shrink-0 cursor-pointer"
-              >
-                <span>{likedIds.includes(selectedProduct.id) ? '❤️' : '🤍'}</span>
-                <span>
-                  {(selectedProduct.likes ?? 0) +
-                    (likedIds.includes(selectedProduct.id) ? 1 : 0)}
-                </span>
-              </button>
+              {String(selectedProduct.status || '').toLowerCase() === 'terjual' ? (
+                <button
+                  type="button"
+                  disabled
+                  className="flex-[2] bg-gray-200 text-gray-500 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-not-allowed"
+                >
+                  Barang Sudah Terjual
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleAddToCart(selectedProduct)}
+                    className="flex-1 border border-teal-600 bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer"
+                  >
+                    + Keranjang
+                  </button>
 
-              <button
-                type="button"
-                onClick={() =>
-                  openChatWithSeller(selectedProduct.store, selectedProduct.name)
-                }
-                className="flex-1 border border-gray-300 hover:bg-gray-50 text-gray-900 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer"
-              >
-                Chat
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => startDirectCheckout(selectedProduct)}
+                    className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm shadow-xs cursor-pointer"
+                  >
+                    Beli
+                  </button>
+                </>
+              )}
 
               <button
                 type="button"

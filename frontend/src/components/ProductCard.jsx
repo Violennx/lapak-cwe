@@ -1,6 +1,10 @@
 'use client';
 
 export default function ProductCard({ product, isLiked, onToggleLike, onSelectProduct }) {
+  const statusLower = String(product.status || '').toLowerCase();
+  const isSold = statusLower === 'terjual';
+  const isReserved = statusLower === 'dipesan';
+
   return (
     <div
       onClick={() => onSelectProduct(product)}
@@ -11,13 +15,26 @@ export default function ProductCard({ product, isLiked, onToggleLike, onSelectPr
         <img
           src={product.image}
           alt={product.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${
+            isSold ? 'opacity-65 grayscale-[30%]' : ''
+          }`}
         />
         {/* Gradasi tipis di atas untuk tulisan waktu unggah */}
         <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-black/45 to-transparent px-2.5 py-2 flex items-center justify-between text-white text-xs">
           <span className="drop-shadow-sm">{product.timeAgo}</span>
           <span className="font-bold tracking-widest">⋮</span>
         </div>
+
+        {/* Badge Status Barang (TERJUAL / DIPESAN) */}
+        {(isSold || isReserved) && (
+          <div
+            className={`absolute bottom-0 inset-x-0 py-1.5 text-center text-[11px] font-extrabold tracking-wider text-white uppercase shadow-sm ${
+              isSold ? 'bg-gray-900/90' : 'bg-purple-700/95'
+            }`}
+          >
+            {isSold ? 'TERJUAL' : 'DIPESAN'}
+          </div>
+        )}
       </div>
 
       {/* Baris 1: Nama Barang & Tombol Suka (Hati) */}
