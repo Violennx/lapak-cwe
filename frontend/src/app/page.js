@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '../utils/supabaseClient';
+import ProductStatsModal from '@/components/ProductStatsModal';
 import Navbar from '../components/Navbar';
 import ProductCard from '../components/ProductCard';
 import AuthModal from '../components/AuthModal';
@@ -308,6 +309,7 @@ export default function Home() {
   const [followedSellers, setFollowedSellers] = useState([]);
   const [sellerFollowers, setSellerFollowers] = useState(initialSellerFollowers);
   const [selectedSeller, setSelectedSeller] = useState(null);
+  const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [sellerPageTab, setSellerPageTab] = useState('produk');
   const [productReviews, setProductReviews] = useState(initialReviewsByProduct);
   const [isReviewFormOpen, setIsReviewFormOpen] = useState(false);
@@ -531,13 +533,24 @@ export default function Home() {
 
   // Pilih produk dan gulir layar ke atas
   const handleSelectProductDetail = (prod) => {
-    setSelectedSeller(null);
     setSelectedProduct(prod);
     setIsReviewFormOpen(false);
-    setNewReviewRating(5);
-    setNewReviewComment('');
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Catat klik ke TiDB Cloud jika bukan produk dummy
+    const isDummy = initialProducts.some(
+      (d) => d.id === prod.id && d.store === prod.store
+    );
+    if (!isDummy && prod?.id) {
+      fetch('/api/analytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_barang: prod.id,
+          id_viewer: currentUser?.id_user || null,
+          event_type: 'click',
+        }),
+      }).catch(() => {});
     }
   };
 
@@ -2365,12 +2378,14 @@ const handleSaveProfile = async (e) => {
           </div>
 
           {/* Bottom Action Bar Tetap (Like, Chat, + Keranjang, Beli) */}
+          {/* Bottom Action Bar Tetap */}
           <div className="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-40">
             <div className="max-w-2xl mx-auto px-3 sm:px-4 h-16 flex items-center gap-2.5">
+              {/* Tombol Suka (Hati) di Kiri */}
               <button
                 type="button"
                 onClick={() => toggleLike(selectedProduct.id)}
-                className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-sm font-semibold text-gray-800 shrink-0 cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-sm font-semibold text-gray-800 shrink-0 cursor-pointer"
               >
                 <span>{likedIds.includes(selectedProduct.id) ? '❤️' : '🤍'}</span>
                 <span>
@@ -2379,7 +2394,19 @@ const handleSaveProfile = async (e) => {
                 </span>
               </button>
 
-              {String(selectedProduct.status || '').toLowerCase() === 'terjual' ? (
+              {currentUser?.id_user &&
+              selectedProduct.id_user &&
+              Number(currentUser.id_user) === Number(selectedProduct.id_user) ? (
+                /* TAMPILAN KHUSUS PENJUAL (PEMILIK BARANG): TOMBOL LIHAT STATISTIK */
+                <button
+                  type="button"
+                  onClick={() => setIsStatsOpen(true)}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm shadow-xs cursor-pointer transition"
+                >
+                  Lihat Statistik
+                </button>
+              ) : String(selectedProduct.status || '').toLowerCase() === 'terjual' ? (
+                /* TAMPILAN JIKA BARANG SUDAH TERJUAL */
                 <button
                   type="button"
                   disabled
@@ -2388,6 +2415,7 @@ const handleSaveProfile = async (e) => {
                   Barang Sudah Terjual
                 </button>
               ) : (
+                /* TAMPILAN PEMBELI: CHAT, + KERANJANG, BELI (LANGSUNG NEGOSIASI CHAT) */
                 <>
                   <button
                     type="button"
@@ -2409,7 +2437,9 @@ const handleSaveProfile = async (e) => {
 
                   <button
                     type="button"
-                    onClick={() => startDirectCheckout(selectedProduct)}
+                    onClick={() =>
+                      openChatWithSeller(selectedProduct.store, selectedProduct.name)
+                    }
                     className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm shadow-xs cursor-pointer"
                   >
                     Beli
@@ -3847,6 +3877,13 @@ const handleSaveProfile = async (e) => {
           setSelectedSeller(sellerName);
         }}
         showToast={showToast}
+      />
+
+      {/* HALAMAN RINCIAN STATISTIK IKLAN (KHUSUS PENJUAL) */}
+      <ProductStatsModal
+        isOpen={isStatsOpen}
+        onClose={() => setIsStatsOpen(false)}
+        product={selectedProduct}
       />
 
       {/* MODAL WISHLIST */}

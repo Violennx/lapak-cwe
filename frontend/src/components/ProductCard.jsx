@@ -1,9 +1,27 @@
 'use client';
 
+import { useEffect } from 'react';
+
 export default function ProductCard({ product, isLiked, onToggleLike, onSelectProduct }) {
   const statusLower = String(product.status || '').toLowerCase();
   const isSold = statusLower === 'terjual';
   const isReserved = statusLower === 'dipesan';
+
+  useEffect(() => {
+    if (!product?.id || String(product.id).startsWith('dummy')) return;
+    const sessionKey = `imp_prod_${product.id}`;
+    if (typeof window !== 'undefined' && !sessionStorage.getItem(sessionKey)) {
+      sessionStorage.setItem(sessionKey, '1');
+      fetch('/api/analytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_barang: product.id,
+          event_type: 'impression',
+        }),
+      }).catch(() => {});
+    }
+  }, [product?.id]);
 
   return (
     <div
