@@ -310,7 +310,57 @@ export default function Home() {
   const [followedSellers, setFollowedSellers] = useState([]);
   const [sellerFollowers, setSellerFollowers] = useState(initialSellerFollowers);
   const [selectedSeller, setSelectedSeller] = useState(null);
-  const [isStatsOpen, setIsStatsOpen] = useState(false);
+  const [isOwnerMenuOpen, setIsOwnerMenuOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [statsTargetProduct, setStatsTargetProduct] = useState(null);
+
+  const handleUpdateProductStatus = async (product, newStatus) => {
+    if (!currentUser?.id_user || !product?.id) return;
+    setIsOwnerMenuOpen(false);
+    try {
+      const res = await fetch('/api/products', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_barang: product.id,
+          id_user: currentUser.id_user,
+          status_barang: newStatus,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal memperbarui status');
+
+      setSelectedProduct((prev) => (prev ? { ...prev, status: newStatus } : prev));
+      await fetchProductsFromDB();
+      showToast(`✓ Status produk diubah menjadi ${newStatus.toUpperCase()}`);
+    } catch (err) {
+      showToast('❌ ' + err.message);
+    }
+  };
+
+  const handleDeleteProductPermanent = async (product) => {
+    if (!currentUser?.id_user || !product?.id) return;
+    setIsOwnerMenuOpen(false);
+    const confirmed = window.confirm(
+      `Yakin ingin menghapus "${product.name}" secara permanen? Seluruh data produk akan dihapus.`
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(
+        `/api/products?id_barang=${product.id}&id_user=${currentUser.id_user}`,
+        { method: 'DELETE' }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menghapus produk');
+
+      setSelectedProduct(null);
+      await fetchProductsFromDB();
+      showToast(`🗑️ "${product.name}" dan seluruh datanya telah dihapus.`);
+    } catch (err) {
+      showToast('❌ ' + err.message);
+    }
+  };
   const [sellerPageTab, setSellerPageTab] = useState('produk');
   const [productReviews, setProductReviews] = useState(initialReviewsByProduct);
   const [isReviewFormOpen, setIsReviewFormOpen] = useState(false);
@@ -1994,14 +2044,17 @@ const handleSaveProfile = async (e) => {
             <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setSelectedProduct(null)}
+                onClick={() => {
+                  setIsOwnerMenuOpen(false);
+                  setSelectedProduct(null);
+                }}
                 className="flex items-center gap-2 text-gray-800 hover:text-teal-700 font-semibold text-sm cursor-pointer"
               >
                 <span className="text-xl leading-none">←</span>
                 <span>Kembali</span>
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 relative">
                 <button
                   type="button"
                   onClick={() => handleShareProduct(selectedProduct)}
@@ -2010,22 +2063,97 @@ const handleSaveProfile = async (e) => {
                 >
                   🔗
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCartOrderSuccess(false);
-                    setIsCartOpen(true);
-                  }}
-                  title="Keranjang"
-                  className="relative w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-700 cursor-pointer"
-                >
-                  🛒
-                  {totalCartItems > 0 && (
-                    <span className="absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                      {totalCartItems}
-                    </span>
-                  )}
-                </button>
+
+                {currentUser?.id_user &&
+                selectedProduct.id_user &&
+                Number(currentUser.id_user) === Number(selectedProduct.id_user) ? (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsOwnerMenuOpen((prev) => !prev)}
+                      title="Kelola daftar"
+                      className="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-800 font-extrabold text-lg cursor-pointer"
+                    >
+                      ⋮
+                    </button>
+
+                    {isOwnerMenuOpen && (
+                      <div className="absolute right-0 mt-1.5 w-52 bg-white border border-gray-200 rounded-2xl shadow-xl py-2 z-50">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsOwnerMenuOpen(false);
+                            setEditingProduct(selectedProduct);
+                          }}
+                          className="w-full text-left px-4 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 cursor-pointer"
+                        >
+                          Edit Produk Anda
+                        </button>
+
+                        {String(selectedProduct.status || '').toLowerCase() === 'tersedia' ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateProductStatus(selectedProduct, 'dipesan')
+                            }
+                            className="w-full text-left px-4 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 cursor-pointer"
+                          >
+                            Tandai telah Dipesan
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateProductStatus(selectedProduct, 'tersedia')
+                            }
+                            className="w-full text-left px-4 py-3 text-sm font-semibold text-teal-700 hover:bg-gray-50 cursor-pointer"
+                          >
+                            Tandai Tersedia Lagi
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateProductStatus(selectedProduct, 'terjual')
+                          }
+                          className="w-full text-left px-4 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 cursor-pointer"
+                        >
+                          Tandai Terjual
+                        </button>
+
+                        <div className="my-1 border-t border-gray-100" />
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleDeleteProductPermanent(selectedProduct)
+                          }
+                          className="w-full text-left px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 cursor-pointer"
+                        >
+                          Hapus daftar
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCartOrderSuccess(false);
+                      setIsCartOpen(true);
+                    }}
+                    title="Keranjang"
+                    className="relative w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-700 cursor-pointer"
+                  >
+                    🛒
+                    {totalCartItems > 0 && (
+                      <span className="absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                        {totalCartItems}
+                      </span>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           </header>

@@ -157,3 +157,170 @@ export async function POST(request) {
     );
   }
 }
+
+// ==================== PUT: EDIT DETAIL PRODUK / UBAH STATUS ====================
+export async function PUT(request) {
+  try {
+    const body = await request.json();
+    const {
+      id_barang,
+      id_user,
+      status_barang,
+      name,
+      price,
+      condition,
+      category,
+      description,
+      location,
+      imageUrl,
+    } = body;
+
+    if (!id_barang || !id_user) {
+      return NextResponse.json(
+        { error: 'id_barang dan id_user wajib disertakan.' },
+        { status: 400 }
+      );
+    }
+
+    // Pastikan hanya pemilik produk yang bisa mengubah
+    const [ownerRows] = await pool.query(
+      'SELECT id_user FROM products WHERE id_barang = ? LIMIT 1',
+      [id_barang]
+    );
+    if (ownerRows.length === 0) {
+      return NextResponse.json({ error: 'Produk tidak ditemukan.' }, { status: 404 });
+    }
+    if (Number(ownerRows[0].id_user) !== Number(id_user)) {
+      return NextResponse.json(
+        { error: 'Anda tidak memiliki izin mengubah produk ini.' },
+        { status: 403 }
+      );
+    }
+
+    // Jika hanya memperbarui status (tersedia / dipesan / terjual)
+    if (status_barang && !name) {
+      await pool.query(
+        'UPDATE products SET status_barang = ? WHERE id_barang = ?',
+        [status_barang, id_barang]
+      );
+      return NextResponse.json({
+        message: `Status produk berhasil diubah menjadi ${status_barang}.`,
+      });
+    }
+
+    // Jika mengedit rincian produk lengkap
+    let idKategori = 1;
+    if (category) {
+      const [catRows] = await pool.query(
+        'SELECT id_kategori FROM categories WHERE nama_kategori = ? LIMIT 1',
+        [category]
+      );
+      if (catRows.length > 0) {
+        idKategori = catRows[0].id_kategori;
+      } else {
+        const [newCat] = await pool.query(
+          'INSERT INTO categories (nama_kategori, deskripsi) VALUES (?, ?)',
+          [category, `Kategori ${category}`]
+        );
+        idKategori = newCat.insertId;
+      }
+    }
+
+    await pool.query(
+      `UPDATE products 
+       SET id_kategori = ?, nama_barang = ?, deskripsi = ?, harga = ?, kondisi = ?, lokasi = ?
+       WHERE id_barang = ?`,
+      [
+        idKategori,
+        name.trim(),
+        description || '',
+        Number(price || 0),
+        condition || 'Barang baru',
+        location || 'Politeknik Citra Widya Edukasi',
+        id_barang,
+      ]
+    );
+
+    if (imageUrl) {
+      const [imgRows] = await pool.query(
+        'SELECT id_foto FROM product_images WHERE id_barang = ? LIMIT 1',
+        [id_barang]
+      );
+      if (imgRows.length > 0) {
+        await pool.query(
+          'UPDATE product_images SET foto = ? WHERE id_barang = ?',
+          [imageUrl, id_barang]
+        );
+      } else {
+        await pool.query(
+          'INSERT INTO product_images (id_barang, foto) VALUES (?, ?)',
+          [id_barang, imageUrl]
+        );
+      }
+    }
+
+    return NextResponse.json({
+      message: 'Detail produk berhasil diperbarui!',
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: 'Gagal memperbarui produk: ' + error.message },
+      { status: 500 }
+    );
+  }
+}
+
+// ==================== DELETE: HAPUS SELURUH DATA PRODUK ====================
+export async function DELETE(request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const id_barang = searchParams.get('id_barang');
+    const id_user = searchParams.get('id_user');
+
+    if (!id_barang || !id_user) {
+      return NextResponse.json(
+        { error: 'id_barang dan id_user wajib disertakan.' },
+        { status: 400 }
+      );
+    }
+
+    const [ownerRows] = await pool.query(
+      'SELECT id_user FROM products WHERE id_barang = ? LIMIT 1',
+      [id_barang]
+    );
+    if (ownerRows.length === 0) {
+      return NextResponse.json({ error: 'Produk tidak ditemukan.' }, { status: 404 });
+    }
+    if (Number(ownerRows[0].id_user) !== Number(id_user)) {
+      return NextResponse.json(
+        { error: 'Anda tidak memiliki izin menghapus produk ini.' },
+        { status: 403 }
+      );
+    }
+
+    // Bersihkan seluruh data terkait produk di semua tabel pendukung
+    await pool.query('DELETE FROM product_analytics WHERE id_barang = ?', [id_barang]).catch(() => {});
+    await pool.query('DELETE FROM reviews WHERE id_barang = ?', [id_barang]).catch(() => {});
+    await pool
+      .query(
+        'DELETE FROM chat_messages WHERE id_room IN (SELECT id_room FROM chat_rooms WHERE id_barang = ?)',
+        [id_barang]
+      )
+      .catch(() => {});
+    await pool.query('DELETE FROM chat_rooms WHERE id_barang = ?', [id_barang]).catch(() => {});
+    await pool.query('DELETE FROM product_images WHERE id_barang = ?', [id_barang]).catch(() => {});
+    await pool.query('DELETE FROM products WHERE id_barang = ? AND id_user = ?', [
+      id_barang,
+      id_user,
+    ]);
+
+    return NextResponse.json({
+      message: 'Produk dan seluruh datanya berhasil dihapus.',
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: 'Gagal menghapus produk: ' + error.message },
+      { status: 500 }
+    );
+  }
+}

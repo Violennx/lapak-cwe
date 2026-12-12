@@ -84,46 +84,90 @@ export default function SellProductFlow({
   currentUser,
   supabase,
   productList = [],
+  editProduct = null,
   onClose,
   onSuccessCreated,
+  onSuccessEdited,
   onGoToManageListings,
   showToast,
 }) {
-  // Tahapan layar penuh: 'rules' | 'form' | 'location' | 'success'
-  const [step, setStep] = useState('rules');
+  const isEditMode = Boolean(editProduct?.id);
+
+  // Jika mode edit, langsung buka 'form'; jika produk baru, mulai dari 'rules'
+  const [step, setStep] = useState(isEditMode ? 'form' : 'rules');
   const [rulesTab, setRulesTab] = useState('aman');
-  const [agreedRules, setAgreedRules] = useState(false);
+  const [agreedRules, setAgreedRules] = useState(isEditMode);
 
   // State foto (maksimal 3 slot)
-  const [photoSlots, setPhotoSlots] = useState([null, null, null]); // [{ file, previewUrl }, ...]
+  const [photoSlots, setPhotoSlots] = useState(() =>
+    isEditMode && editProduct?.image
+      ? [{ file: null, previewUrl: editProduct.image }, null, null]
+      : [null, null, null]
+  );
 
   // State form rincian produk
-  const [selectedCategory, setSelectedCategory] = useState(CATEGORY_OPTIONS[0]);
+  const [selectedCategory, setSelectedCategory] = useState(() => {
+    if (isEditMode && editProduct?.category) {
+      const found = CATEGORY_OPTIONS.find(
+        (c) => c.main.toLowerCase() === String(editProduct.category).toLowerCase()
+      );
+      return found || { main: editProduct.category, sub: 'Umum' };
+    }
+    return CATEGORY_OPTIONS[0];
+  });
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [condition, setCondition] = useState('Barang baru');
+  const [title, setTitle] = useState(isEditMode ? editProduct?.name || '' : '');
+  const [condition, setCondition] = useState(
+    isEditMode ? editProduct?.condition || 'Barang baru' : 'Barang baru'
+  );
   const [isConditionModalOpen, setIsConditionModalOpen] = useState(false);
 
   // Harga
-  const [priceMode, setPriceMode] = useState('dijual'); // 'dijual' | 'gratis'
-  const [priceDigits, setPriceDigits] = useState('');
+  const [priceMode, setPriceMode] = useState(() =>
+    isEditMode && Number(editProduct?.price || 0) === 0 ? 'gratis' : 'dijual'
+  );
+  const [priceDigits, setPriceDigits] = useState(() =>
+    isEditMode && Number(editProduct?.price || 0) > 0
+      ? String(Number(editProduct.price))
+      : ''
+  );
 
   // Tambahan & Opsional
   const [isPreOrder, setIsPreOrder] = useState(false);
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(
+    isEditMode ? editProduct?.description || '' : ''
+  );
   const [showOptional, setShowOptional] = useState(true);
   const [hasMultipleStock, setHasMultipleStock] = useState(false);
 
   // Metode Kesepakatan (COD & Pengiriman)
   const [useCod, setUseCod] = useState(true);
   const [useShipping, setUseShipping] = useState(false);
-  const [selectedLocation, setSelectedLocation] = useState(null); // { title, subtitle, lat, lon }
+  const [selectedLocation, setSelectedLocation] = useState(() => {
+    if (isEditMode && editProduct?.location) {
+      const matched = CAMPUS_PRESET_LOCATIONS.find(
+        (loc) => loc.title.toLowerCase() === String(editProduct.location).toLowerCase()
+      );
+      return (
+        matched || {
+          id: 'saved-loc',
+          title: editProduct.location,
+          subtitle: 'Lokasi pertemuan COD tersimpan',
+          lat: -6.26548,
+          lon: 107.06214,
+        }
+      );
+    }
+    return null;
+  });
 
   // Sub-layar Pencarian Lokasi Pertemuan + Maps
   const [locationQuery, setLocationQuery] = useState('');
   const [searchResults, setSearchResults] = useState(CAMPUS_PRESET_LOCATIONS);
   const [isSearchingLoc, setIsSearchingLoc] = useState(false);
-  const [activeMapPlace, setActiveMapPlace] = useState(CAMPUS_PRESET_LOCATIONS[0]);
+  const [activeMapPlace, setActiveMapPlace] = useState(
+    selectedLocation || CAMPUS_PRESET_LOCATIONS[0]
+  );
 
   // Submit & Layar Sukses
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -231,7 +275,7 @@ export default function SellProductFlow({
     e.preventDefault();
 
     if (!currentUser?.id_user) {
-      showToast('⚠️ Silakan login terlebih dahulu untuk memasang iklan.');
+      showToast('⚠️ Silakan login terlebih dahulu.');
       return;
     }
 
@@ -259,27 +303,77 @@ export default function SellProductFlow({
 
     setIsSubmitting(true);
     try {
-      // 1. Upload foto utama ke Supabase Storage
+      // 1. Jika ada file foto baru, upload ke Supabase Storage; jika edit & tidak ganti foto, pakai URL lama
       const coverSlot = activePhotos[0];
-      const ext = coverSlot.file.name.split('.').pop() || 'jpg';
-      const filePath = `products/${Date.now()}-${Math.random()
-        .toString(36)
-        .substring(2, 8)}.${ext}`;
+      let uploadedImageUrl = coverSlot.previewUrl;
 
-      const { error: uploadErr } = await supabase.storage
-        .from('product-images')
-        .upload(filePath, coverSlot.file);
+      if (coverSlot.file) {
+        const ext = coverSlot.file.name.split('.').pop() || 'jpg';
+        const filePath = `products/${Date.now()}-${Math.random()
+          .toString(36)
+          .substring(2, 8)}.${ext}`;
 
-      if (uploadErr) {
-        throw new Error('Gagal mengunggah foto produk: ' + uploadErr.message);
+        const { error: uploadErr } = await supabase.storage
+          .from('product-images')
+          .upload(filePath, coverSlot.file);
+
+        if (uploadErr) {
+          throw new Error('Gagal mengunggah foto produk: ' + uploadErr.message);
+        }
+
+        const { data: pubUrl } = supabase.storage
+          .from('product-images')
+          .getPublicUrl(filePath);
+        uploadedImageUrl = pubUrl.publicUrl;
       }
 
-      const { data: pubUrl } = supabase.storage
-        .from('product-images')
-        .getPublicUrl(filePath);
-      const uploadedImageUrl = pubUrl.publicUrl;
+      const finalLocationText = selectedLocation
+        ? selectedLocation.title
+        : currentUser.city || 'Politeknik Citra Widya Edukasi';
 
-      // Susun catatan deskripsi lengkap dengan info Pra-pesan / Stok / Metode
+      if (isEditMode) {
+        // MODE EDIT PRODUK (PUT /api/products)
+        const res = await fetch('/api/products', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id_barang: editProduct.id,
+            id_user: currentUser.id_user,
+            name: title.trim(),
+            price: finalPrice,
+            condition,
+            category: selectedCategory.main,
+            description: description.trim(),
+            location: finalLocationText,
+            imageUrl: uploadedImageUrl,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Gagal menyimpan perubahan produk.');
+        }
+
+        const updatedObj = {
+          ...editProduct,
+          name: title.trim(),
+          price: finalPrice,
+          condition,
+          category: selectedCategory.main,
+          description: description.trim(),
+          location: finalLocationText,
+          image: uploadedImageUrl,
+        };
+
+        if (onSuccessEdited) {
+          await onSuccessEdited(updatedObj);
+        }
+        showToast('✓ Detail produk berhasil diperbarui!');
+        onClose();
+        return;
+      }
+
+      // MODE BUAT PRODUK BARU (POST /api/products)
       const extraNotes = [];
       if (isPreOrder) extraNotes.push('Status: Pra-pesan (Pre-Order)');
       if (hasMultipleStock) extraNotes.push('Stok tersedia lebih dari satu');
@@ -292,11 +386,6 @@ export default function SellProductFlow({
         .filter(Boolean)
         .join('\n\n');
 
-      const finalLocationText = selectedLocation
-        ? selectedLocation.title
-        : currentUser.city || 'Politeknik Citra Widya Edukasi';
-
-      // 2. Simpan ke TiDB Cloud via /api/products
       const res = await fetch('/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -323,10 +412,16 @@ export default function SellProductFlow({
       }
 
       setCreatedItem({
+        id: data.id_barang,
+        id_user: currentUser.id_user,
         name: title.trim(),
         price: finalPrice,
         image: uploadedImageUrl,
         location: finalLocationText,
+        condition,
+        category: selectedCategory.main,
+        description: finalDescription,
+        status: 'tersedia',
       });
       setStep('success');
     } catch (err) {
@@ -342,7 +437,6 @@ export default function SellProductFlow({
   if (step === 'rules') {
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto">
-        {/* Header Merah Full-Width */}
         <div className="bg-gradient-to-r from-red-600 to-orange-500 text-white px-4 py-4 sm:py-5 shrink-0">
           <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -369,7 +463,6 @@ export default function SellProductFlow({
           </div>
         </div>
 
-        {/* Tab Aturan */}
         <div className="border-b border-gray-200 bg-white sticky top-0 z-10">
           <div className="max-w-2xl mx-auto px-4 flex gap-6">
             <button
@@ -399,7 +492,6 @@ export default function SellProductFlow({
           </div>
         </div>
 
-        {/* Konten Aturan */}
         <div className="flex-1 max-w-2xl w-full mx-auto px-4 py-5 space-y-3.5">
           {rulesTab === 'aman' ? (
             <>
@@ -470,7 +562,6 @@ export default function SellProductFlow({
           )}
         </div>
 
-        {/* Footer Persetujuan */}
         <div className="sticky bottom-0 bg-white border-t border-gray-200 px-4 py-4">
           <div className="max-w-2xl mx-auto space-y-3">
             <label className="flex items-start gap-2.5 cursor-pointer select-none">
@@ -512,7 +603,6 @@ export default function SellProductFlow({
 
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto">
-        {/* Header */}
         <div className="sticky top-0 z-20 bg-white border-b border-gray-100">
           <div className="max-w-2xl mx-auto px-4 h-14 flex items-center gap-3">
             <button
@@ -528,7 +618,6 @@ export default function SellProductFlow({
             <h1 className="text-lg font-extrabold text-gray-900">Lokasi pertemuan</h1>
           </div>
 
-          {/* Kolom Pencarian Alamat */}
           <div className="max-w-2xl mx-auto px-4 pb-3">
             <div className="relative">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
@@ -555,7 +644,6 @@ export default function SellProductFlow({
         </div>
 
         <div className="max-w-2xl w-full mx-auto px-4 py-3 space-y-4 flex-1">
-          {/* Peta Interaktif Otomatis Mengarah ke Lokasi yang Diklik */}
           <div className="rounded-2xl overflow-hidden border border-gray-200 shadow-xs bg-gray-50">
             <div className="relative h-48 sm:h-56 w-full bg-gray-200">
               <iframe
@@ -594,7 +682,6 @@ export default function SellProductFlow({
             </div>
           </div>
 
-          {/* Daftar Hasil Pencarian Alamat */}
           <div>
             <p className="text-xs font-bold text-gray-500 mb-2">
               {isSearchingLoc
@@ -650,7 +737,6 @@ export default function SellProductFlow({
   if (step === 'success' && createdItem) {
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col justify-between overflow-y-auto">
-        {/* Top Bar */}
         <div className="max-w-2xl w-full mx-auto px-4 h-14 flex items-center justify-between">
           <button
             type="button"
@@ -663,7 +749,6 @@ export default function SellProductFlow({
           <span className="text-gray-400 font-bold text-lg">⋮</span>
         </div>
 
-        {/* Konten Utama */}
         <div className="max-w-md w-full mx-auto px-5 py-6 text-center space-y-6 my-auto">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">
@@ -674,7 +759,6 @@ export default function SellProductFlow({
             </p>
           </div>
 
-          {/* Kartu Showcase Produk Baru */}
           <div className="max-w-[230px] mx-auto bg-white rounded-2xl border border-gray-200 shadow-md overflow-hidden text-left">
             <div className="aspect-square w-full bg-gray-100 overflow-hidden">
               <img
@@ -695,13 +779,12 @@ export default function SellProductFlow({
             </div>
           </div>
 
-          {/* Tombol Kelola Daftar Jualan */}
           <div className="space-y-3 pt-2">
             <button
               type="button"
               onClick={() => {
                 if (onGoToManageListings) {
-                  onGoToManageListings();
+                  onGoToManageListings(createdItem);
                 } else {
                   onClose();
                 }
@@ -721,7 +804,6 @@ export default function SellProductFlow({
           </div>
         </div>
 
-        {/* Footer Info Kampus */}
         <div className="max-w-md w-full mx-auto px-5 pb-8 text-center">
           <p className="text-xs text-gray-500 leading-relaxed">
             Iklanmu otomatis tayang di beranda mahasiswa Politeknik Citra Widya Edukasi.
@@ -732,11 +814,10 @@ export default function SellProductFlow({
   }
 
   // =========================================================================
-  // LAYAR 2: FORM TAMBAHKAN RINCIAN (SESUAI REFERENSI CAROUSELL)
+  // LAYAR 2: FORM TAMBAHKAN RINCIAN / EDIT PRODUK ANDA
   // =========================================================================
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto">
-      {/* Header Sticky */}
       <div className="sticky top-0 z-20 bg-white border-b border-gray-100">
         <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -749,21 +830,22 @@ export default function SellProductFlow({
               ✕
             </button>
             <h1 className="text-lg font-extrabold text-gray-900">
-              Tambahkan rincian
+              {isEditMode ? 'Edit Produk Anda' : 'Tambahkan rincian'}
             </h1>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setStep('rules')}
-            className="text-xs font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg cursor-pointer"
-          >
-            ⚠️ Aturan
-          </button>
+          {!isEditMode && (
+            <button
+              type="button"
+              onClick={() => setStep('rules')}
+              className="text-xs font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg cursor-pointer"
+            >
+              ⚠️ Aturan
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Form Utama */}
       <form
         onSubmit={handleSubmitListing}
         className="max-w-2xl w-full mx-auto px-4 py-5 pb-28 space-y-6"
@@ -861,7 +943,7 @@ export default function SellProductFlow({
           </button>
         </div>
 
-        {/* 5. Harga (Dijual / Gratis + Saran Harga Serupa) */}
+        {/* 5. Harga */}
         <div className="space-y-3">
           <label className="block text-sm font-bold text-gray-900">Harga</label>
 
@@ -905,8 +987,7 @@ export default function SellProductFlow({
             />
           </div>
 
-          {/* Saran Harga & Kartu Barang Serupa */}
-          {priceMode === 'dijual' && (
+          {!isEditMode && priceMode === 'dijual' && (
             <div className="space-y-2.5 pt-1">
               <p className="text-xs text-gray-700">
                 <span className="font-bold text-teal-700">
@@ -977,7 +1058,7 @@ export default function SellProductFlow({
           />
         </div>
 
-        {/* 8. Bagian Opsional (Collapsible) */}
+        {/* 8. Bagian Opsional */}
         <div className="pt-3 border-t border-gray-100 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-extrabold text-gray-900">Opsional</h2>
@@ -1029,7 +1110,6 @@ export default function SellProductFlow({
             </p>
           </div>
 
-          {/* COD */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-gray-900">COD</span>
@@ -1083,7 +1163,6 @@ export default function SellProductFlow({
             )}
           </div>
 
-          {/* Opsi Pengiriman */}
           <label className="flex items-center justify-between pt-2 cursor-pointer">
             <span className="text-sm font-bold text-gray-900">Opsi pengiriman</span>
             <input
@@ -1103,7 +1182,11 @@ export default function SellProductFlow({
               disabled={isSubmitting}
               className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white font-extrabold text-sm shadow-xs cursor-pointer transition"
             >
-              {isSubmitting ? 'Menyimpan & Menayangkan...' : 'Daftarkan!'}
+              {isSubmitting
+                ? 'Menyimpan...'
+                : isEditMode
+                ? 'Simpan Detail'
+                : 'Daftarkan!'}
             </button>
           </div>
         </div>
