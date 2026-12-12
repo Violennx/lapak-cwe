@@ -2130,13 +2130,17 @@ const handleSaveProfile = async (e) => {
                   <h2 className="text-base sm:text-lg font-bold text-gray-900">
                     Ulasan
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() => setIsReviewFormOpen((prev) => !prev)}
-                    className="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-3 py-1.5 rounded-lg cursor-pointer"
-                  >
-                    {isReviewFormOpen ? 'Tutup Form' : '+ Tulis Ulasan'}
-                  </button>
+                  {currentUser?.id_user &&
+                    selectedProduct.buyerId &&
+                    Number(currentUser.id_user) === Number(selectedProduct.buyerId) && (
+                      <button
+                        type="button"
+                        onClick={() => setIsReviewFormOpen((prev) => !prev)}
+                        className="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-3 py-1.5 rounded-lg cursor-pointer"
+                      >
+                        {isReviewFormOpen ? 'Tutup Form' : '+ Tulis Ulasan'}
+                      </button>
+                    )}
                 </div>
 
                 {/* Ringkasan Rating Bintang & Lencana Apresiasi */}
@@ -2324,16 +2328,38 @@ const handleSaveProfile = async (e) => {
           {/* Bottom Action Bar Tetap (Like, Chat, + Keranjang, Beli) */}
           <div className="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-40">
             <div className="max-w-2xl mx-auto px-3 sm:px-4 h-16 flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => toggleLike(selectedProduct.id)}
+                className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 text-sm font-semibold text-gray-800 shrink-0 cursor-pointer"
+              >
+                <span>{likedIds.includes(selectedProduct.id) ? '❤️' : '🤍'}</span>
+                <span>
+                  {(selectedProduct.likes ?? 0) +
+                    (likedIds.includes(selectedProduct.id) ? 1 : 0)}
+                </span>
+              </button>
+
               {String(selectedProduct.status || '').toLowerCase() === 'terjual' ? (
                 <button
                   type="button"
                   disabled
-                  className="flex-[2] bg-gray-200 text-gray-500 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-not-allowed"
+                  className="flex-1 bg-gray-200 text-gray-500 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-not-allowed"
                 >
                   Barang Sudah Terjual
                 </button>
               ) : (
                 <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openChatWithSeller(selectedProduct.store, selectedProduct.name)
+                    }
+                    className="flex-1 border border-gray-300 hover:bg-gray-50 text-gray-900 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer"
+                  >
+                    Chat
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => handleAddToCart(selectedProduct)}
@@ -2351,22 +2377,6 @@ const handleSaveProfile = async (e) => {
                   </button>
                 </>
               )}
-
-              <button
-                type="button"
-                onClick={() => handleAddToCart(selectedProduct)}
-                className="flex-1 border border-teal-600 bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer"
-              >
-                + Keranjang
-              </button>
-
-              <button
-                type="button"
-                onClick={() => startDirectCheckout(selectedProduct)}
-                className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm shadow-xs cursor-pointer"
-              >
-                Beli
-              </button>
             </div>
           </div>
         </div>

@@ -476,8 +476,8 @@ export default function ChatFullScreen({
                     </>
                   )}
 
-                  {/* E. STATUS TERJUAL (SOLD): TINGGALKAN ULASAN (PERSIS GAMBAR 2) */}
-                  {itemStatus === 'TERJUAL' && (
+                  {/* E. STATUS TERJUAL (SOLD): TINGGALKAN ULASAN (KHUSUS PEMBELI) */}
+                  {itemStatus === 'TERJUAL' && isBuyer && (
                     <button
                       onClick={() =>
                         onOpenReview?.(

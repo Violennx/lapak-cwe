@@ -23,7 +23,14 @@ export async function GET() {
         u.alamat AS sellerCity,
         (SELECT COUNT(*) FROM followers f WHERE f.id_user_diikuti = u.id_user) AS sellerFollowers,
         (
-          SELECT pi.foto 
+          SELECT cr.id_pembeli 
+          FROM chat_rooms cr 
+          WHERE cr.id_barang = p.id_barang AND cr.status_tawaran = 'sold' 
+          ORDER BY cr.updated_at DESC 
+          LIMIT 1
+        ) AS buyerId,
+        (
+          SELECT pi.foto
           FROM product_images pi 
           WHERE pi.id_barang = p.id_barang 
           ORDER BY pi.id_foto ASC 
