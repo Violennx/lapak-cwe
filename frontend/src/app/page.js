@@ -310,6 +310,7 @@ export default function Home() {
   const [followedSellers, setFollowedSellers] = useState([]);
   const [sellerFollowers, setSellerFollowers] = useState(initialSellerFollowers);
   const [selectedSeller, setSelectedSeller] = useState(null);
+  const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isOwnerMenuOpen, setIsOwnerMenuOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [statsTargetProduct, setStatsTargetProduct] = useState(null);
@@ -3893,11 +3894,14 @@ const handleSaveProfile = async (e) => {
       />
 
       {/* HALAMAN RINCIAN STATISTIK IKLAN (KHUSUS PENJUAL) */}
-      <ProductStatsModal
-        isOpen={isStatsOpen}
-        onClose={() => setIsStatsOpen(false)}
-        product={selectedProduct}
-      />
+        <ProductStatsModal
+          isOpen={isStatsOpen}
+          onClose={() => {
+            setIsStatsOpen(false);
+            setStatsTargetProduct(null);
+          }}
+          product={statsTargetProduct || selectedProduct}
+        />
 
       {/* MODAL WISHLIST */}
       {isWishlistOpen && (
