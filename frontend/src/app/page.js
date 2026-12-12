@@ -423,9 +423,48 @@ export default function Home() {
     }
   };
 
+  const fetchReviewsFromDB = async () => {
+    try {
+      const res = await fetch('/api/reviews', { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.reviews)) {
+        const grouped = {};
+        data.reviews.forEach((r) => {
+          const prodId = r.id_barang;
+          if (!prodId) return;
+          if (!grouped[prodId]) grouped[prodId] = [];
+          grouped[prodId].push({
+            id: `db-rev-${r.id}`,
+            user: r.reviewerName || 'Mahasiswa CWE',
+            time: r.date || 'Baru saja',
+            rating: Number(r.rating || 5),
+            comment: r.comment || '',
+          });
+        });
+
+        setProductReviews(() => {
+          const merged = { ...initialReviewsByProduct };
+          Object.keys(grouped).forEach((prodId) => {
+            merged[prodId] = [
+              ...grouped[prodId],
+              ...(initialReviewsByProduct[prodId] || []),
+            ];
+          });
+          return merged;
+        });
+      }
+    } catch (err) {
+      console.error('Gagal mengambil ulasan dari TiDB:', err);
+    }
+  };
+
   useEffect(() => {
     fetchProductsFromDB();
-    const syncInterval = setInterval(fetchProductsFromDB, 5000);
+    fetchReviewsFromDB();
+    const syncInterval = setInterval(() => {
+      fetchProductsFromDB();
+      fetchReviewsFromDB();
+    }, 5000);
     return () => clearInterval(syncInterval);
   }, []);
 
