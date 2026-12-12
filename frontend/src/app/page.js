@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../utils/supabaseClient';
 import ProductStatsModal from '@/components/ProductStatsModal';
+import SellProductFlow from '@/components/SellProductFlow';
 import Navbar from '../components/Navbar';
 import ProductCard from '../components/ProductCard';
 import AuthModal from '../components/AuthModal';
@@ -1118,13 +1119,13 @@ const handleSaveProfile = async (e) => {
   );
 
   // Alur Jual Produk -> Konfirmasi Aturan -> Halaman Penuh Upload Produk
+  // Alur Jual Produk -> Layar Penuh Peringatan & Upload Produk
   const triggerSellFlow = () => {
     setSelectedSeller(null);
     setSelectedProduct(null);
     setIsCartOpen(false);
     requireLogin(() => {
-      setPendingSellAfterRules(true);
-      setIsRulesOpen(true);
+      setActiveNav('Jual');
     });
   };
 
@@ -2730,295 +2731,27 @@ const handleSaveProfile = async (e) => {
 
             {/* TAMPILAN FULL PAGE: JUAL / UPLOAD PRODUK JUALAN */}
             {activeNav === 'Jual' && (
-              <div className="max-w-2xl mx-auto py-2">
-                <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-gray-200">
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setIsCancelConfirmOpen(true)}
-                      className="w-9 h-9 rounded-full border border-gray-300 hover:bg-gray-100 flex items-center justify-center text-gray-700 font-bold cursor-pointer"
-                      aria-label="Kembali"
-                    >
-                      ←
-                    </button>
-                    <div>
-                      <h1 className="text-lg sm:text-xl font-bold text-gray-900">
-                        + Upload Produk Jualan
-                      </h1>
-                      <p className="text-xs text-gray-500">
-                        Lengkapi foto, deskripsi, dan metode pembayaran untuk lapakmu
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {draftList.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setIsDraftModalOpen(true)}
-                        className="text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-lg cursor-pointer"
-                      >
-                        📄 Draft ({draftList.length})
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={openRulesInfoOnly}
-                      className="text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-lg cursor-pointer"
-                    >
-                      ⚠️ Cek Aturan
-                    </button>
-                  </div>
-                </div>
-
-                <form
-                  onSubmit={handleCreateListing}
-                  className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5"
-                >
-                  <div>
-                    <label className="block text-xs font-bold text-gray-800 mb-2">
-                      Foto Produk
-                    </label>
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3.5 rounded-xl border border-dashed border-gray-300 bg-gray-50">
-                      <img
-                        src={newItem.image}
-                        alt="Preview produk"
-                        className="w-24 h-24 rounded-xl object-cover border border-gray-200 shrink-0 bg-white"
-                      />
-                      <div className="space-y-1.5">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageFileChange}
-                          className="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer"
-                        />
-                        <p className="text-[11px] text-gray-500">
-                          Gunakan foto asli barang agar pembeli lebih yakin (JPG, PNG, WEBP).
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-800 mb-1.5">
-                      Nama Barang <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Contoh: Modul Praktikum Basis Data Semester 3"
-                      value={newItem.name}
-                      onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-                      className="w-full bg-white text-gray-900 placeholder-gray-400 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-teal-600"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-800 mb-1.5">
-                        Harga (Rp) <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        required
-                        placeholder="25000"
-                        value={newItem.price}
-                        onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
-                        className="w-full bg-white text-gray-900 placeholder-gray-400 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-teal-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-gray-800 mb-1.5">
-                        Kategori Barang
-                      </label>
-                      <select
-                        value={newItem.category}
-                        onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
-                        className="w-full bg-white text-gray-900 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-teal-600 cursor-pointer"
-                      >
-                        {sellableCategories.map((cat) => (
-                          <option key={cat.name} value={cat.name}>
-                            {cat.icon} {cat.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-800 mb-1.5">
-                      Kondisi Barang
-                    </label>
-                    <div className="grid grid-cols-3 gap-2.5">
-                      {['Barang baru', 'Seperti baru', 'Tidak terlalu sering dipakai'].map((cond) => (
-                        <button
-                          type="button"
-                          key={cond}
-                          onClick={() => setNewItem({ ...newItem, condition: cond })}
-                          className={`py-2.5 px-3 rounded-xl text-xs font-semibold border text-center transition cursor-pointer ${
-                            newItem.condition === cond
-                              ? 'border-teal-600 bg-teal-50 text-teal-800'
-                              : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                          }`}
-                        >
-                          {cond}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-bold text-gray-800">
-                        Deskripsi Barang <span className="text-red-500">*</span>
-                      </label>
-                      <span className="text-[11px] text-gray-400">
-                        {newItem.description.length}/500 karakter
-                      </span>
-                    </div>
-                    <textarea
-                      rows={4}
-                      maxLength={500}
-                      required
-                      placeholder="Tuliskan spesifikasi barang, kelengkapan, tanggal kadaluarsa/kondisi minus (jika ada), serta lokasi COD kampus..."
-                      value={newItem.description}
-                      onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
-                      className="w-full bg-white text-gray-900 placeholder-gray-400 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:border-teal-600"
-                    />
-                  </div>
-
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-800 mb-1">
-                        Metode Pembayaran yang Diterima
-                      </label>
-                      <p className="text-[11px] text-gray-500 mb-2.5">
-                        Pilih satu atau lebih metode pembayaran untuk pembeli:
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {paymentOptions.map((opt) => {
-                          const isSelected = newItem.payment.includes(opt.id);
-                          return (
-                            <button
-                              type="button"
-                              key={opt.id}
-                              onClick={() => toggleNewItemPayment(opt.id)}
-                              className={`p-3 rounded-xl border text-left transition flex items-start gap-2.5 cursor-pointer ${
-                                isSelected
-                                  ? 'border-teal-600 bg-teal-50/70'
-                                  : 'border-gray-200 bg-white hover:bg-gray-50'
-                              }`}
-                            >
-                              <span
-                                className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
-                                  isSelected
-                                    ? 'bg-teal-600 text-white'
-                                    : 'border border-gray-300 bg-white text-transparent'
-                                }`}
-                              >
-                                ✓
-                              </span>
-                              <div>
-                                <p
-                                  className={`text-xs font-bold ${
-                                    isSelected ? 'text-teal-900' : 'text-gray-800'
-                                  }`}
-                                >
-                                  {opt.label}
-                                </p>
-                                <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
-                                  {opt.desc}
-                                </p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {newItem.payment.includes('QRIS') && (
-                      <div className="p-4 rounded-xl border-2 border-dashed border-teal-400 bg-teal-50/60 space-y-3">
-                        <div className="flex items-start gap-2.5">
-                          <span className="w-8 h-8 rounded-lg bg-teal-600 text-white flex items-center justify-center text-base shrink-0">
-                            📱
-                          </span>
-                          <div>
-                            <h3 className="text-xs sm:text-sm font-bold text-teal-950">
-                              Silahkan upload QRIS rekening / e-wallet Anda{' '}
-                              <span className="text-red-600">*</span>
-                            </h3>
-                            <p className="text-[11px] text-teal-800 mt-0.5 leading-relaxed">
-                              Unggah foto kode QR / barcode dari DANA, GoPay, OVO, ShopeePay, atau Mobile Banking Anda agar langsung muncul saat pembeli memilih pembayaran QRIS.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 bg-white p-3 rounded-xl border border-teal-200">
-                          {newItem.qrisImage ? (
-                            <div className="relative shrink-0 self-center sm:self-auto">
-                              <img
-                                src={newItem.qrisImage}
-                                alt="Preview Barcode QRIS"
-                                className="w-24 h-24 rounded-lg object-contain border border-gray-200 bg-white p-1"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setNewItem({ ...newItem, qrisImage: '' })}
-                                title="Hapus barcode QRIS"
-                                className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow cursor-pointer"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="w-24 h-24 rounded-lg border border-dashed border-gray-300 bg-gray-50 flex flex-col items-center justify-center text-gray-400 shrink-0 self-center sm:self-auto">
-                              <span className="text-2xl">📷</span>
-                              <span className="text-[10px] font-semibold mt-1">Belum ada QR</span>
-                            </div>
-                          )}
-
-                          <div className="flex-1 space-y-2.5">
-                            <div>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={handleQrisFileChange}
-                                className="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-600 file:text-white hover:file:bg-teal-700 cursor-pointer"
-                              />
-                            </div>
-                            <input
-                              type="text"
-                              placeholder="Nama E-Wallet / Rekening (contoh: DANA / BCA a.n. Fidia)"
-                              value={newItem.qrisLabel}
-                              onChange={(e) =>
-                                setNewItem({ ...newItem, qrisLabel: e.target.value })
-                              }
-                              className="w-full bg-gray-50 text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-teal-600 focus:bg-white"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col-reverse sm:flex-row gap-3 pt-3 border-t border-gray-100">
-                    <button
-                      type="button"
-                      onClick={() => setIsCancelConfirmOpen(true)}
-                      className="sm:w-1/3 border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 rounded-xl text-sm cursor-pointer"
-                    >
-                      Batal
-                    </button>
-                    <button
-                      type="submit"
-                      className="sm:w-2/3 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm cursor-pointer"
-                    >
-                      Tayangkan Produk Sekarang
-                    </button>
-                  </div>
-                </form>
-              </div>
+              <SellProductFlow
+                currentUser={currentUser}
+                supabase={supabase}
+                productList={productList}
+                onClose={() => setActiveNav('Jelajahi')}
+                onSuccessCreated={async (productName) => {
+                  await fetchProductsFromDB();
+                  setUpdateList((prev) => [
+                    {
+                      id: Date.now(),
+                      user: 'Iklan Tayang',
+                      text: `Barang "${productName}" berhasil dipajang di Lapak CWE!`,
+                      time: 'Baru saja',
+                      isPromo: true,
+                    },
+                    ...prev,
+                  ]);
+                }}
+                onGoToManageListings={() => setActiveNav('Saya')}
+                showToast={showToast}
+              />
             )}
 
             {/* TAMPILAN 3: PEMBARUAN */}
