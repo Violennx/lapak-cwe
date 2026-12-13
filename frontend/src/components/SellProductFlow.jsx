@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 const CONDITION_OPTIONS = [
   {
@@ -35,51 +35,6 @@ const CATEGORY_OPTIONS = [
   { main: 'Jasa & Lainnya', sub: 'Jasa Desain, Print & Kebutuhan Kampus' },
 ];
 
-const CAMPUS_PRESET_LOCATIONS = [
-  {
-    id: 'cwe-main',
-    title: 'Politeknik Citra Widya Edukasi',
-    subtitle: 'Jl. Gapura No.8, Rawa Banteng, Cibitung / Tambun Selatan, Bekasi',
-    lat: -6.26548,
-    lon: 107.06214,
-  },
-  {
-    id: 'cwe-kantin',
-    title: 'Kantin Utama Kampus CWE',
-    subtitle: 'Area Kantin Politeknik Citra Widya Edukasi, Bekasi',
-    lat: -6.2653,
-    lon: 107.0624,
-  },
-  {
-    id: 'cwe-parkiran',
-    title: 'Parkiran Motor Politeknik CWE',
-    subtitle: 'Area Parkir Mahasiswa Politeknik Citra Widya Edukasi, Bekasi',
-    lat: -6.26575,
-    lon: 107.0619,
-  },
-  {
-    id: 'cwe-perpus',
-    title: 'Perpustakaan & Lobi Gedung Utama CWE',
-    subtitle: 'Gedung Utama Politeknik Citra Widya Edukasi, Bekasi',
-    lat: -6.2654,
-    lon: 107.06205,
-  },
-  {
-    id: 'tambun-stasiun',
-    title: 'Stasiun Tambun',
-    subtitle: 'Jl. Stasiun Tambun, Mekarsari, Tambun Selatan, Bekasi',
-    lat: -6.25695,
-    lon: 107.0566,
-  },
-  {
-    id: 'tambun-metland',
-    title: 'Metland Tambun',
-    subtitle: 'Jl. Sultan Hasanudin, Tambun Selatan, Bekasi',
-    lat: -6.2618,
-    lon: 107.0652,
-  },
-];
-
 export default function SellProductFlow({
   currentUser,
   supabase,
@@ -93,7 +48,7 @@ export default function SellProductFlow({
 }) {
   const isEditMode = Boolean(editProduct?.id);
 
-  // Jika mode edit, langsung buka 'form'; jika produk baru, mulai dari 'rules'
+  // Tahapan layar penuh: 'rules' | 'form' | 'location' | 'success'
   const [step, setStep] = useState(isEditMode ? 'form' : 'rules');
   const [rulesTab, setRulesTab] = useState('aman');
   const [agreedRules, setAgreedRules] = useState(isEditMode);
@@ -145,86 +100,269 @@ export default function SellProductFlow({
   const [useShipping, setUseShipping] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(() => {
     if (isEditMode && editProduct?.location) {
-      const matched = CAMPUS_PRESET_LOCATIONS.find(
-        (loc) => loc.title.toLowerCase() === String(editProduct.location).toLowerCase()
-      );
-      return (
-        matched || {
-          id: 'saved-loc',
-          title: editProduct.location,
-          subtitle: 'Lokasi pertemuan COD tersimpan',
-          lat: -6.26548,
-          lon: 107.06214,
-        }
-      );
+      return {
+        id: 'saved-loc',
+        title: editProduct.location,
+        subtitle: 'Lokasi pertemuan COD tersimpan',
+        lat: null,
+        lon: null,
+        mapQuery: editProduct.location,
+      };
     }
     return null;
   });
 
-  // Sub-layar Pencarian Lokasi Pertemuan + Maps
+  // Sub-layar Pencarian Lokasi Pertemuan + GPS Perangkat
+  const [isGpsPromptOpen, setIsGpsPromptOpen] = useState(false);
+  const [deviceCoords, setDeviceCoords] = useState(null); // { lat, lon }
+  const [nearbyPlaces, setNearbyPlaces] = useState([]);
   const [locationQuery, setLocationQuery] = useState('');
-  const [searchResults, setSearchResults] = useState(CAMPUS_PRESET_LOCATIONS);
+  const [searchResults, setSearchResults] = useState([]);
   const [isSearchingLoc, setIsSearchingLoc] = useState(false);
-  const [activeMapPlace, setActiveMapPlace] = useState(
-    selectedLocation || CAMPUS_PRESET_LOCATIONS[0]
-  );
+  const [isLocatingGps, setIsLocatingGps] = useState(false);
+  const [gpsStatusMsg, setGpsStatusMsg] = useState('');
+  const [activeMapPlace, setActiveMapPlace] = useState(selectedLocation);
 
   // Submit & Layar Sukses
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdItem, setCreatedItem] = useState(null);
 
-  // Pencarian alamat otomatis via OpenStreetMap Nominatim + Preset Kampus CWE
+  // Buka layar lokasi & tampilkan popup izin GPS jika belum ada titik lokasi
+  const handleOpenLocationPicker = () => {
+    setStep('location');
+    if (!deviceCoords && !selectedLocation) {
+      setIsGpsPromptOpen(true);
+    }
+  };
+
+  // Ambil lokasi GPS perangkat + bangun daftar tempat terdekat otomatis
+  const requestDeviceLocation = useCallback(() => {
+    setIsGpsPromptOpen(false);
+    if (!navigator.geolocation) {
+      setGpsStatusMsg('Perangkat tidak mendukung GPS. Silakan ketik alamat di kolom pencarian.');
+      return;
+    }
+
+    setIsLocatingGps(true);
+    setGpsStatusMsg('Mengambil titik lokasi perangkat Anda...');
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setDeviceCoords({ lat: latitude, lon: longitude });
+
+        let currentTitle = 'Titik Lokasi Saya Saat Ini';
+        let currentSubtitle = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+
+        // 1. Reverse geocoding koordinat perangkat menjadi alamat jalan asli
+        try {
+          const revRes = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`
+          );
+          const revData = await revRes.json();
+          if (revData?.display_name) {
+            const addrParts = revData.display_name.split(',');
+            currentTitle = addrParts[0]?.trim() || currentTitle;
+            currentSubtitle = addrParts.slice(1, 5).join(', ').trim() || currentSubtitle;
+          }
+        } catch {}
+
+        const currentPlace = {
+          id: `gps-current-${Date.now()}`,
+          title: currentTitle,
+          subtitle: currentSubtitle,
+          lat: latitude,
+          lon: longitude,
+          mapQuery: `${latitude},${longitude}`,
+          isCurrentDevice: true,
+        };
+
+        // 2. Ambil daftar bangunan / tempat umum terdekat (radius 1.5 km dari perangkat)
+        let detectedNearby = [];
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 5000);
+          const overpassQuery = `[out:json][timeout:5];(node(around:1500,${latitude},${longitude})["name"];way(around:1500,${latitude},${longitude})["name"];);out center 10;`;
+          const nearRes = await fetch('https://overpass-api.de/api/interpreter', {
+            method: 'POST',
+            body: overpassQuery,
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+
+          const nearData = await nearRes.json();
+          if (Array.isArray(nearData?.elements)) {
+            const seenNames = new Set([currentTitle.toLowerCase()]);
+            detectedNearby = nearData.elements
+              .map((el, idx) => {
+                const name = el.tags?.name?.trim();
+                const elLat = el.lat ?? el.center?.lat;
+                const elLon = el.lon ?? el.center?.lon;
+                if (!name || !elLat || !elLon || seenNames.has(name.toLowerCase())) {
+                  return null;
+                }
+                seenNames.add(name.toLowerCase());
+                const categoryTag =
+                  el.tags?.amenity ||
+                  el.tags?.shop ||
+                  el.tags?.building ||
+                  el.tags?.highway ||
+                  'Titik COD Terdekat';
+
+                return {
+                  id: `nearby-${el.id || idx}`,
+                  title: name,
+                  subtitle: `${String(categoryTag).replace(/_/g, ' ')} • Sekitar lokasi Anda`,
+                  lat: Number(elLat),
+                  lon: Number(elLon),
+                  mapQuery: `${elLat},${elLon}`,
+                };
+              })
+              .filter(Boolean)
+              .slice(0, 7);
+          }
+        } catch {}
+
+        const combinedList = [currentPlace, ...detectedNearby];
+        setNearbyPlaces(combinedList);
+        if (!locationQuery.trim()) {
+          setSearchResults(combinedList);
+        }
+        setActiveMapPlace(currentPlace);
+        setGpsStatusMsg('');
+        setIsLocatingGps(false);
+        showToast('📍 Lokasi perangkat berhasil terdeteksi!');
+      },
+      () => {
+        setIsLocatingGps(false);
+        setGpsStatusMsg(
+          'Izin lokasi perangkat ditolak atau GPS belum aktif. Nyalakan GPS atau ketik alamat manual di atas.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, [locationQuery, showToast]);
+
+  // Pencarian alamat real-time: setiap hasil membawa lat & lon agar pinpoint 100% sesuai
   useEffect(() => {
     if (step !== 'location') return;
 
     const q = locationQuery.trim();
     if (!q) {
-      setSearchResults(CAMPUS_PRESET_LOCATIONS);
+      setSearchResults(nearbyPlaces);
       return;
     }
-
-    const localMatches = CAMPUS_PRESET_LOCATIONS.filter(
-      (loc) =>
-        loc.title.toLowerCase().includes(q.toLowerCase()) ||
-        loc.subtitle.toLowerCase().includes(q.toLowerCase())
-    );
 
     const timer = setTimeout(async () => {
       setIsSearchingLoc(true);
       try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-            q
-          )}&countrycodes=id&limit=6`
+        const biasParams = deviceCoords
+          ? `&lat=${deviceCoords.lat}&lon=${deviceCoords.lon}`
+          : '';
+
+        // 1. Cari via Photon API (mendukung bias lokasi perangkat & nama tempat/jalan Indonesia)
+        const photonRes = await fetch(
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}${biasParams}&limit=6`
         );
-        const data = await res.json();
-        const apiLocations = Array.isArray(data)
-          ? data.map((item) => {
-              const parts = String(item.display_name || '').split(',');
-              return {
-                id: `osm-${item.place_id}`,
-                title: parts[0]?.trim() || q,
-                subtitle: parts.slice(1, 4).join(', ').trim(),
-                lat: parseFloat(item.lat),
-                lon: parseFloat(item.lon),
-              };
-            })
+        const photonData = await photonRes.json();
+
+        let results = Array.isArray(photonData?.features)
+          ? photonData.features
+              .map((feat, idx) => {
+                const props = feat.properties || {};
+                const [lon, lat] = feat.geometry?.coordinates || [];
+                if (lat === undefined || lon === undefined) return null;
+
+                const placeTitle =
+                  props.name || props.street || props.district || q.split(',')[0]?.trim();
+                const subParts = [
+                  props.street && props.street !== placeTitle ? props.street : null,
+                  props.district || props.locality,
+                  props.city || props.county,
+                  props.state,
+                ].filter(Boolean);
+                const fullSubtitle = subParts.join(', ') || 'Indonesia';
+
+                return {
+                  id: `photon-${props.osm_id || idx}-${idx}`,
+                  title: placeTitle,
+                  subtitle: fullSubtitle,
+                  lat: Number(lat),
+                  lon: Number(lon),
+                  mapQuery: `${lat},${lon}`,
+                };
+              })
+              .filter(Boolean)
           : [];
 
-        const merged = [...localMatches, ...apiLocations];
-        setSearchResults(merged.length > 0 ? merged : localMatches);
-        if (merged.length > 0) {
-          setActiveMapPlace(merged[0]);
+        // 2. Fallback Nominatim (jika user mengetik alamat berformat lengkap dengan No./Kec./Kode Pos)
+        if (results.length === 0) {
+          const cleanedQuery = q
+            .replace(/\bNo\.?\s*\d+[A-Za-z0-9/-]*/gi, '')
+            .replace(/\bKec\.\s*/gi, '')
+            .trim();
+
+          const nomRes = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+              cleanedQuery || q
+            )}&countrycodes=id&limit=5`
+          );
+          const nomData = await nomRes.json();
+
+          if (Array.isArray(nomData)) {
+            results = nomData.map((item, idx) => {
+              const parts = String(item.display_name || '').split(',');
+              const lat = parseFloat(item.lat);
+              const lon = parseFloat(item.lon);
+              return {
+                id: `nom-${item.place_id || idx}`,
+                title: parts[0]?.trim() || q,
+                subtitle: parts.slice(1, 5).join(', ').trim(),
+                lat,
+                lon,
+                mapQuery: `${lat},${lon}`,
+              };
+            });
+          }
         }
+
+        // 3. Jika masih belum ditemukan di OSM, tetap sediakan opsi alamat ketikan langsung
+        if (results.length === 0) {
+          const parts = q.split(',');
+          results = [
+            {
+              id: `custom-${Date.now()}`,
+              title: parts[0]?.trim() || q,
+              subtitle: parts.slice(1).join(',').trim() || 'Alamat pencarian manual',
+              lat: null,
+              lon: null,
+              mapQuery: q,
+            },
+          ];
+        }
+
+        setSearchResults(results);
+        // Otomatis arahkan pin peta ke hasil paling relevan pertama
+        setActiveMapPlace(results[0]);
       } catch {
-        setSearchResults(localMatches);
+        const parts = q.split(',');
+        const fallbackItem = {
+          id: `custom-${Date.now()}`,
+          title: parts[0]?.trim() || q,
+          subtitle: parts.slice(1).join(',').trim() || 'Alamat pencarian manual',
+          lat: null,
+          lon: null,
+          mapQuery: q,
+        };
+        setSearchResults([fallbackItem]);
+        setActiveMapPlace(fallbackItem);
       } finally {
         setIsSearchingLoc(false);
       }
     }, 450);
 
     return () => clearTimeout(timer);
-  }, [locationQuery, step]);
+  }, [locationQuery, step, nearbyPlaces, deviceCoords]);
 
   // Hitung saran harga & produk serupa dari katalog
   const similarProducts = productList
@@ -303,7 +441,6 @@ export default function SellProductFlow({
 
     setIsSubmitting(true);
     try {
-      // 1. Jika ada file foto baru, upload ke Supabase Storage; jika edit & tidak ganti foto, pakai URL lama
       const coverSlot = activePhotos[0];
       let uploadedImageUrl = coverSlot.previewUrl;
 
@@ -329,10 +466,9 @@ export default function SellProductFlow({
 
       const finalLocationText = selectedLocation
         ? selectedLocation.title
-        : currentUser.city || 'Politeknik Citra Widya Edukasi';
+        : currentUser.city || 'Lokasi COD Sesuai Kesepakatan';
 
       if (isEditMode) {
-        // MODE EDIT PRODUK (PUT /api/products)
         const res = await fetch('/api/products', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -373,7 +509,6 @@ export default function SellProductFlow({
         return;
       }
 
-      // MODE BUAT PRODUK BARU (POST /api/products)
       const extraNotes = [];
       if (isPreOrder) extraNotes.push('Status: Pra-pesan (Pre-Order)');
       if (hasMultipleStock) extraNotes.push('Stok tersedia lebih dari satu');
@@ -503,8 +638,8 @@ export default function SellProductFlow({
               {[
                 {
                   no: 1,
-                  title: 'COD di Area Kampus yang Ramai',
-                  desc: 'Lakukan transaksi tatap muka di tempat umum yang terang dan ramai seperti Kantin Utama, Perpustakaan, atau Lobi Gedung.',
+                  title: 'COD di Area Umum yang Ramai',
+                  desc: 'Lakukan transaksi tatap muka di tempat umum yang terang dan ramai seperti area kampus, minimarket, atau stasiun.',
                 },
                 {
                   no: 2,
@@ -541,7 +676,7 @@ export default function SellProductFlow({
           ) : (
             <div className="space-y-3">
               <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-900">
-                Akun yang mengunggah barang terlarang di bawah ini akan otomatis diblokir oleh admin kampus:
+                Akun yang mengunggah barang terlarang di bawah ini akan otomatis diblokir oleh admin:
               </div>
               {[
                 'Senjata tajam, bahan peledak, atau benda berbahaya lainnya.',
@@ -596,26 +731,44 @@ export default function SellProductFlow({
   }
 
   // =========================================================================
-  // LAYAR 3: LOKASI PERTEMUAN COD + PENCARIAN ALAMAT & PIN MAPS OTOMATIS
+  // LAYAR 3: LOKASI PERTEMUAN COD (GPS PERANGKAT + PENCARIAN ALAMAT AKURAT)
   // =========================================================================
   if (step === 'location') {
-    const mapSrc = `https://maps.google.com/maps?q=${activeMapPlace.lat},${activeMapPlace.lon}&z=16&output=embed`;
+    const mapQueryTarget =
+      activeMapPlace?.lat != null && activeMapPlace?.lon != null
+        ? `${activeMapPlace.lat},${activeMapPlace.lon}`
+        : activeMapPlace?.mapQuery || 'Indonesia';
+    const mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
+      mapQueryTarget
+    )}&z=17&output=embed`;
 
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto">
+        {/* Header & Input Pencarian */}
         <div className="sticky top-0 z-20 bg-white border-b border-gray-100">
-          <div className="max-w-2xl mx-auto px-4 h-14 flex items-center gap-3">
+          <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setStep('form')}
+                className="p-1.5 -ml-1.5 rounded-full hover:bg-gray-100 text-gray-800 cursor-pointer"
+                aria-label="Kembali"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <h1 className="text-lg font-extrabold text-gray-900">Lokasi pertemuan</h1>
+            </div>
+
             <button
               type="button"
-              onClick={() => setStep('form')}
-              className="p-1.5 -ml-1.5 rounded-full hover:bg-gray-100 text-gray-800 cursor-pointer"
-              aria-label="Kembali"
+              onClick={() => setIsGpsPromptOpen(true)}
+              disabled={isLocatingGps}
+              className="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg cursor-pointer shrink-0"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
+              {isLocatingGps ? 'Mendeteksi...' : '📍 Lokasi Perangkat'}
             </button>
-            <h1 className="text-lg font-extrabold text-gray-900">Lokasi pertemuan</h1>
           </div>
 
           <div className="max-w-2xl mx-auto px-4 pb-3">
@@ -627,7 +780,7 @@ export default function SellProductFlow({
                 type="text"
                 value={locationQuery}
                 onChange={(e) => setLocationQuery(e.target.value)}
-                placeholder="Cari alamat (misal: Politeknik Citra Widya Edukasi)..."
+                placeholder="Cari alamat atau titik pertemuan (misal: Politeknik Citra Widya Edukasi)..."
                 className="w-full bg-gray-100 rounded-xl pl-10 pr-9 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
               />
               {locationQuery && (
@@ -643,90 +796,175 @@ export default function SellProductFlow({
           </div>
         </div>
 
-        <div className="max-w-2xl w-full mx-auto px-4 py-3 space-y-4 flex-1">
-          <div className="rounded-2xl overflow-hidden border border-gray-200 shadow-xs bg-gray-50">
-            <div className="relative h-48 sm:h-56 w-full bg-gray-200">
-              <iframe
-                key={`${activeMapPlace.lat}-${activeMapPlace.lon}`}
-                title="Peta Lokasi COD"
-                src={mapSrc}
-                className="w-full h-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-            </div>
-            <div className="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-teal-700 uppercase tracking-wide">
-                  📍 Titik Pin Terpilih
-                </p>
-                <p className="text-sm font-extrabold text-gray-900 truncate mt-0.5">
-                  {activeMapPlace.title}
-                </p>
-                {activeMapPlace.subtitle && (
-                  <p className="text-xs text-gray-500 truncate">
-                    {activeMapPlace.subtitle}
-                  </p>
-                )}
+        <div className="max-w-2xl w-full mx-auto px-4 py-3 space-y-4 flex-1 pb-10">
+          {/* Peta Google Maps Dinamis Sesuai Pilihan di Daftar */}
+          {activeMapPlace ? (
+            <div className="rounded-2xl overflow-hidden border border-gray-200 shadow-xs bg-gray-50">
+              <div className="relative h-52 sm:h-60 w-full bg-gray-200">
+                <iframe
+                  key={mapQueryTarget}
+                  title="Peta Lokasi COD"
+                  src={mapSrc}
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
               </div>
+              <div className="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-teal-700 uppercase tracking-wide">
+                    📍 Titik Pin Terpilih
+                  </p>
+                  <p className="text-sm font-extrabold text-gray-900 truncate mt-0.5">
+                    {activeMapPlace.title}
+                  </p>
+                  {activeMapPlace.subtitle && (
+                    <p className="text-xs text-gray-500 truncate">
+                      {activeMapPlace.subtitle}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedLocation(activeMapPlace);
+                    setStep('form');
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shrink-0 cursor-pointer"
+                >
+                  Gunakan Lokasi Ini
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center space-y-2.5">
+              <div className="text-2xl">📍</div>
+              <p className="text-sm font-bold text-gray-900">
+                Belum ada titik lokasi dipilih
+              </p>
+              <p className="text-xs text-gray-500 max-w-sm mx-auto">
+                Nyalakan lokasi perangkat untuk melihat saran titik COD terdekat secara
+                otomatis, atau ketik alamat pada kolom pencarian di atas.
+              </p>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedLocation(activeMapPlace);
-                  setStep('form');
-                }}
-                className="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shrink-0 cursor-pointer"
+                onClick={requestDeviceLocation}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold cursor-pointer"
               >
-                Gunakan Lokasi Ini
+                Nyalakan Lokasi Perangkat
               </button>
             </div>
-          </div>
+          )}
 
+          {gpsStatusMsg && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs text-amber-900">
+              <span>{gpsStatusMsg}</span>
+              <button
+                type="button"
+                onClick={requestDeviceLocation}
+                className="font-bold text-teal-700 underline shrink-0 cursor-pointer"
+              >
+                Coba Lagi
+              </button>
+            </div>
+          )}
+
+          {/* Daftar Saran Tempat Terdekat (dari GPS Perangkat) atau Hasil Pencarian */}
           <div>
             <p className="text-xs font-bold text-gray-500 mb-2">
-              {isSearchingLoc
-                ? 'Mencari titik lokasi di peta...'
-                : 'Pilih titik pertemuan dari daftar di bawah (klik untuk mengarahkan peta):'}
+              {isSearchingLoc || isLocatingGps
+                ? 'Memuat daftar titik lokasi akurat...'
+                : locationQuery.trim()
+                ? 'Hasil pencarian alamat (klik untuk mengarahkan pin peta):'
+                : searchResults.length > 0
+                ? 'Saran titik COD terdekat di sekitar lokasi perangkat Anda:'
+                : 'Ketik nama jalan/gedung atau nyalakan lokasi perangkat untuk memunculkan daftar.'}
             </p>
 
-            <div className="divide-y divide-gray-100 border border-gray-200 rounded-2xl overflow-hidden bg-white">
-              {searchResults.map((place) => {
-                const isSelected = activeMapPlace.id === place.id;
-                return (
-                  <div
-                    key={place.id}
-                    onClick={() => setActiveMapPlace(place)}
-                    className={`p-3.5 flex items-center justify-between gap-3 cursor-pointer transition ${
-                      isSelected ? 'bg-teal-50/70' : 'hover:bg-gray-50'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-gray-900 truncate">
-                        {place.title}
-                      </p>
-                      {place.subtitle && (
-                        <p className="text-xs text-gray-500 truncate mt-0.5">
-                          {place.subtitle}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedLocation(place);
-                        setStep('form');
-                      }}
-                      className="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg shrink-0 cursor-pointer"
+            {searchResults.length > 0 && (
+              <div className="divide-y divide-gray-100 border border-gray-200 rounded-2xl overflow-hidden bg-white">
+                {searchResults.map((place) => {
+                  const isSelected = activeMapPlace?.id === place.id;
+                  return (
+                    <div
+                      key={place.id}
+                      onClick={() => setActiveMapPlace(place)}
+                      className={`p-3.5 flex items-center justify-between gap-3 cursor-pointer transition ${
+                        isSelected ? 'bg-teal-50/70' : 'hover:bg-gray-50'
+                      }`}
                     >
-                      Pilih
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          {place.isCurrentDevice && (
+                            <span className="px-1.5 py-0.5 rounded bg-teal-600 text-white text-[10px] font-bold shrink-0">
+                              GPS Anda
+                            </span>
+                          )}
+                          <p className="text-sm font-bold text-gray-900 truncate">
+                            {place.title}
+                          </p>
+                        </div>
+                        {place.subtitle && (
+                          <p className="text-xs text-gray-500 truncate mt-0.5">
+                            {place.subtitle}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveMapPlace(place);
+                          setSelectedLocation(place);
+                          setStep('form');
+                        }}
+                        className="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg shrink-0 cursor-pointer"
+                      >
+                        Pilih
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
+
+        {/* POPUP IZIN AKTIFKAN LOKASI PERANGKAT */}
+        {isGpsPromptOpen && (
+          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+              <div className="w-14 h-14 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-3xl mx-auto">
+                📍
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-gray-900">
+                  Nyalakan Lokasi Perangkat?
+                </h2>
+                <p className="text-xs text-gray-600 mt-1.5 leading-relaxed">
+                  Lapak CWE akan mengambil titik GPS perangkat Anda untuk menampilkan
+                  saran lokasi pertemuan COD terdekat secara otomatis.
+                </p>
+              </div>
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={requestDeviceLocation}
+                  className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer shadow-xs"
+                >
+                  Nyalakan Lokasi Sekarang
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsGpsPromptOpen(false)}
+                  className="w-full py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer"
+                >
+                  Cari Alamat Manual Saja
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -806,7 +1044,7 @@ export default function SellProductFlow({
 
         <div className="max-w-md w-full mx-auto px-5 pb-8 text-center">
           <p className="text-xs text-gray-500 leading-relaxed">
-            Iklanmu otomatis tayang di beranda mahasiswa Politeknik Citra Widya Edukasi.
+            Iklanmu otomatis tayang di beranda mahasiswa Lapak CWE.
           </p>
         </div>
       </div>
@@ -1105,7 +1343,7 @@ export default function SellProductFlow({
               Metode kesepakatan
             </h2>
             <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-              Utamakan pertemuan langsung (COD) di area kampus yang ramai untuk mengecek
+              Utamakan pertemuan langsung (COD) di tempat umum yang ramai untuk mengecek
               kondisi barang bersama.
             </p>
           </div>
@@ -1125,7 +1363,7 @@ export default function SellProductFlow({
               <>
                 <button
                   type="button"
-                  onClick={() => setStep('location')}
+                  onClick={handleOpenLocationPicker}
                   className={`w-full rounded-xl px-4 py-3.5 flex items-center justify-between text-left border transition cursor-pointer ${
                     selectedLocation
                       ? 'bg-gray-100 border-gray-200 text-gray-900'
@@ -1146,10 +1384,14 @@ export default function SellProductFlow({
                 </button>
 
                 {selectedLocation ? (
-                  <div className="rounded-xl overflow-hidden border border-gray-200 h-32">
+                  <div className="rounded-xl overflow-hidden border border-gray-200 h-36">
                     <iframe
                       title="Pratinjau Titik COD"
-                      src={`https://maps.google.com/maps?q=${selectedLocation.lat},${selectedLocation.lon}&z=16&output=embed`}
+                      src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                        selectedLocation.lat != null && selectedLocation.lon != null
+                          ? `${selectedLocation.lat},${selectedLocation.lon}`
+                          : selectedLocation.mapQuery || selectedLocation.title
+                      )}&z=17&output=embed`}
                       className="w-full h-full border-0"
                       loading="lazy"
                     />
