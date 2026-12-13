@@ -2268,26 +2268,32 @@ const handleSaveProfile = async (e) => {
                   </div>
                 </div>
 
-                {/* Metode Pembayaran & Area Transaksi */}
-                <div className="border-t border-gray-100 pt-4 space-y-3">
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1.5">Metode Pembayaran</p>
-                    <div className="flex flex-wrap gap-2">
-                      {(selectedProduct.payment || ['COD Kampus', 'QRIS']).map((method) => (
-                        <span
-                          key={method}
-                          className="bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold px-3 py-1 rounded-lg"
-                        >
-                          ✓ {method === 'QRIS' ? 'QRIS (Barcode Tersedia)' : method}
-                        </span>
-                      ))}
-                    </div>
+                {/* METODE KESEPAKATAN & TITIK COD */}
+                <div className="pt-3 border-t border-gray-100 space-y-2.5">
+                  <p className="text-xs font-semibold text-gray-500">
+                    Metode Kesepakatan
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(!String(selectedProduct.description || '').includes('Tanpa COD')) && (
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold">
+                        ✓ COD ({selectedProduct.location || 'Sesuai Kesepakatan'})
+                      </span>
+                    )}
+                    {String(selectedProduct.description || '').includes(
+                      'Mendukung opsi pengiriman'
+                    ) && (
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold">
+                        ✓ Opsi Pengiriman
+                      </span>
+                    )}
                   </div>
 
-                  <div>
-                    <p className="text-xs text-gray-400">Area Transaksi</p>
-                    <p className="text-sm font-medium text-gray-800 mt-0.5">
-                      Kampus CWE · COD Kantin / Gedung Utama
+                  <div className="pt-1">
+                    <p className="text-xs font-semibold text-gray-500">
+                      Area Transaksi / Titik COD
+                    </p>
+                    <p className="text-sm font-semibold text-gray-800 mt-0.5">
+                      {selectedProduct.location || 'Lokasi COD Sesuai Kesepakatan'}
                     </p>
                   </div>
                 </div>
@@ -2858,30 +2864,24 @@ const handleSaveProfile = async (e) => {
               </div>
             )}
 
-            {/* TAMPILAN FULL PAGE: JUAL / UPLOAD PRODUK JUALAN */}
-            {activeNav === 'Jual' && (
-              <SellProductFlow
-                currentUser={currentUser}
-                supabase={supabase}
-                productList={productList}
-                onClose={() => setActiveNav('Jelajahi')}
-                onSuccessCreated={async (productName) => {
-                  await fetchProductsFromDB();
-                  setUpdateList((prev) => [
-                    {
-                      id: Date.now(),
-                      user: 'Iklan Tayang',
-                      text: `Barang "${productName}" berhasil dipajang di Lapak CWE!`,
-                      time: 'Baru saja',
-                      isPromo: true,
-                    },
-                    ...prev,
-                  ]);
-                }}
-                onGoToManageListings={() => setActiveNav('Saya')}
-                showToast={showToast}
-              />
-            )}
+            {/* TAMPILAN FULL PAGE: EDIT PRODUK ANDA */}
+              {editingProduct && (
+                <SellProductFlow
+                  currentUser={currentUser}
+                  supabase={supabase}
+                  productList={productList}
+                  editProduct={editingProduct}
+                  onClose={() => setEditingProduct(null)}
+                  onSuccessEdited={async (updatedItem) => {
+                    await fetchProductsFromDB();
+                    if (selectedProduct?.id === updatedItem.id) {
+                      setSelectedProduct(updatedItem);
+                    }
+                    setEditingProduct(null);
+                  }}
+                  showToast={showToast}
+                />
+              )}
 
             {/* TAMPILAN 3: PEMBARUAN */}
             {activeNav === 'Pembaruan' && (
