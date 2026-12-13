@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 const CONDITION_OPTIONS = [
   {
@@ -114,7 +114,7 @@ export default function SellProductFlow({
 
   // Sub-layar Pencarian Lokasi Pertemuan + GPS Perangkat
   const [isGpsPromptOpen, setIsGpsPromptOpen] = useState(false);
-  const [deviceCoords, setDeviceCoords] = useState(null); // { lat, lon }
+  const [deviceCoords, setDeviceCoords] = useState(null);
   const [nearbyPlaces, setNearbyPlaces] = useState([]);
   const [locationQuery, setLocationQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -122,12 +122,12 @@ export default function SellProductFlow({
   const [isLocatingGps, setIsLocatingGps] = useState(false);
   const [gpsStatusMsg, setGpsStatusMsg] = useState('');
   const [activeMapPlace, setActiveMapPlace] = useState(selectedLocation);
+  const clientGeoCacheRef = useRef(new Map());
 
   // Submit & Layar Sukses
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdItem, setCreatedItem] = useState(null);
 
-  // Buka layar lokasi & tampilkan popup izin GPS jika belum ada titik lokasi
   const handleOpenLocationPicker = () => {
     setStep('location');
     if (!deviceCoords && !selectedLocation) {
@@ -154,11 +154,14 @@ export default function SellProductFlow({
         let currentTitle = 'Titik Lokasi Saya Saat Ini';
         let currentSubtitle = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
 
-        // 1. Reverse geocoding koordinat perangkat menjadi alamat jalan asli
         try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 3000);
           const revRes = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18`,
+            { signal: controller.signal }
           );
+          clearTimeout(tid);
           const revData = await revRes.json();
           if (revData?.display_name) {
             const addrParts = revData.display_name.split(',');
@@ -177,18 +180,17 @@ export default function SellProductFlow({
           isCurrentDevice: true,
         };
 
-        // 2. Ambil daftar bangunan / tempat umum terdekat (radius 1.5 km dari perangkat)
         let detectedNearby = [];
         try {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 5000);
-          const overpassQuery = `[out:json][timeout:5];(node(around:1500,${latitude},${longitude})["name"];way(around:1500,${latitude},${longitude})["name"];);out center 10;`;
+          const tid = setTimeout(() => controller.abort(), 3000);
+          const overpassQuery = `[out:json][timeout:3];(node(around:1200,${latitude},${longitude})["name"];way(around:1200,${latitude},${longitude})["name"];);out center 8;`;
           const nearRes = await fetch('https://overpass-api.de/api/interpreter', {
             method: 'POST',
             body: overpassQuery,
             signal: controller.signal,
           });
-          clearTimeout(timeoutId);
+          clearTimeout(tid);
 
           const nearData = await nearRes.json();
           if (Array.isArray(nearData?.elements)) {
@@ -206,7 +208,6 @@ export default function SellProductFlow({
                   el.tags?.amenity ||
                   el.tags?.shop ||
                   el.tags?.building ||
-                  el.tags?.highway ||
                   'Titik COD Terdekat';
 
                 return {
@@ -219,7 +220,7 @@ export default function SellProductFlow({
                 };
               })
               .filter(Boolean)
-              .slice(0, 7);
+              .slice(0, 6);
           }
         } catch {}
 
@@ -239,129 +240,90 @@ export default function SellProductFlow({
           'Izin lokasi perangkat ditolak atau GPS belum aktif. Nyalakan GPS atau ketik alamat manual di atas.'
         );
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 8000 }
     );
   }, [locationQuery, showToast]);
 
-  // Pencarian alamat real-time: setiap hasil membawa lat & lon agar pinpoint 100% sesuai
+  // Pencarian alamat super cepat via /api/geocode + pembatalan request lama otomatis
   useEffect(() => {
     if (step !== 'location') return;
 
     const q = locationQuery.trim();
     if (!q) {
       setSearchResults(nearbyPlaces);
+      setIsSearchingLoc(false);
       return;
     }
 
+    const parts = q.split(',');
+    const instantTypedOption = {
+      id: `typed-${q.toLowerCase()}`,
+      title: parts[0]?.trim() || q,
+      subtitle:
+        parts.length > 1
+          ? parts.slice(1).join(',').trim()
+          : 'Gunakan alamat pencarian ini',
+      lat: null,
+      lon: null,
+      mapQuery: q,
+    };
+
+    // Tampilkan opsi instan (0ms) agar pengguna tidak pernah menunggu
+    const cached = clientGeoCacheRef.current.get(q.toLowerCase());
+    if (cached && cached.length > 0) {
+      setSearchResults([instantTypedOption, ...cached]);
+      setActiveMapPlace(cached[0]);
+      setIsSearchingLoc(false);
+      return;
+    }
+
+    setSearchResults([instantTypedOption]);
+    setActiveMapPlace(instantTypedOption);
+
+    if (q.length < 3) {
+      setIsSearchingLoc(false);
+      return;
+    }
+
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       setIsSearchingLoc(true);
       try {
-        const biasParams = deviceCoords
-          ? `&lat=${deviceCoords.lat}&lon=${deviceCoords.lon}`
-          : '';
+        const params = new URLSearchParams({ q });
+        if (deviceCoords?.lat && deviceCoords?.lon) {
+          params.set('lat', String(deviceCoords.lat));
+          params.set('lon', String(deviceCoords.lon));
+        }
 
-        // 1. Cari via Photon API (mendukung bias lokasi perangkat & nama tempat/jalan Indonesia)
-        const photonRes = await fetch(
-          `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}${biasParams}&limit=6`
-        );
-        const photonData = await photonRes.json();
+        const res = await fetch(`/api/geocode?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        const data = await res.json();
 
-        let results = Array.isArray(photonData?.features)
-          ? photonData.features
-              .map((feat, idx) => {
-                const props = feat.properties || {};
-                const [lon, lat] = feat.geometry?.coordinates || [];
-                if (lat === undefined || lon === undefined) return null;
-
-                const placeTitle =
-                  props.name || props.street || props.district || q.split(',')[0]?.trim();
-                const subParts = [
-                  props.street && props.street !== placeTitle ? props.street : null,
-                  props.district || props.locality,
-                  props.city || props.county,
-                  props.state,
-                ].filter(Boolean);
-                const fullSubtitle = subParts.join(', ') || 'Indonesia';
-
-                return {
-                  id: `photon-${props.osm_id || idx}-${idx}`,
-                  title: placeTitle,
-                  subtitle: fullSubtitle,
-                  lat: Number(lat),
-                  lon: Number(lon),
-                  mapQuery: `${lat},${lon}`,
-                };
-              })
-              .filter(Boolean)
-          : [];
-
-        // 2. Fallback Nominatim (jika user mengetik alamat berformat lengkap dengan No./Kec./Kode Pos)
-        if (results.length === 0) {
-          const cleanedQuery = q
-            .replace(/\bNo\.?\s*\d+[A-Za-z0-9/-]*/gi, '')
-            .replace(/\bKec\.\s*/gi, '')
-            .trim();
-
-          const nomRes = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-              cleanedQuery || q
-            )}&countrycodes=id&limit=5`
-          );
-          const nomData = await nomRes.json();
-
-          if (Array.isArray(nomData)) {
-            results = nomData.map((item, idx) => {
-              const parts = String(item.display_name || '').split(',');
-              const lat = parseFloat(item.lat);
-              const lon = parseFloat(item.lon);
-              return {
-                id: `nom-${item.place_id || idx}`,
-                title: parts[0]?.trim() || q,
-                subtitle: parts.slice(1, 5).join(', ').trim(),
-                lat,
-                lon,
-                mapQuery: `${lat},${lon}`,
-              };
-            });
+        if (!controller.signal.aborted && Array.isArray(data.results)) {
+          clientGeoCacheRef.current.set(q.toLowerCase(), data.results);
+          if (data.results.length > 0) {
+            setSearchResults([instantTypedOption, ...data.results]);
+            setActiveMapPlace(data.results[0]);
+          } else {
+            setSearchResults([instantTypedOption]);
           }
         }
-
-        // 3. Jika masih belum ditemukan di OSM, tetap sediakan opsi alamat ketikan langsung
-        if (results.length === 0) {
-          const parts = q.split(',');
-          results = [
-            {
-              id: `custom-${Date.now()}`,
-              title: parts[0]?.trim() || q,
-              subtitle: parts.slice(1).join(',').trim() || 'Alamat pencarian manual',
-              lat: null,
-              lon: null,
-              mapQuery: q,
-            },
-          ];
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setSearchResults([instantTypedOption]);
         }
-
-        setSearchResults(results);
-        // Otomatis arahkan pin peta ke hasil paling relevan pertama
-        setActiveMapPlace(results[0]);
-      } catch {
-        const parts = q.split(',');
-        const fallbackItem = {
-          id: `custom-${Date.now()}`,
-          title: parts[0]?.trim() || q,
-          subtitle: parts.slice(1).join(',').trim() || 'Alamat pencarian manual',
-          lat: null,
-          lon: null,
-          mapQuery: q,
-        };
-        setSearchResults([fallbackItem]);
-        setActiveMapPlace(fallbackItem);
       } finally {
-        setIsSearchingLoc(false);
+        if (!controller.signal.aborted) {
+          setIsSearchingLoc(false);
+        }
       }
-    }, 450);
+    }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [locationQuery, step, nearbyPlaces, deviceCoords]);
 
   // Hitung saran harga & produk serupa dari katalog
@@ -731,7 +693,7 @@ export default function SellProductFlow({
   }
 
   // =========================================================================
-  // LAYAR 3: LOKASI PERTEMUAN COD (GPS PERANGKAT + PENCARIAN ALAMAT AKURAT)
+  // LAYAR 3: LOKASI PERTEMUAN COD (GPS PERANGKAT + PENCARIAN ALAMAT INSTAN)
   // =========================================================================
   if (step === 'location') {
     const mapQueryTarget =
@@ -744,7 +706,6 @@ export default function SellProductFlow({
 
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto">
-        {/* Header & Input Pencarian */}
         <div className="sticky top-0 z-20 bg-white border-b border-gray-100">
           <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -780,7 +741,7 @@ export default function SellProductFlow({
                 type="text"
                 value={locationQuery}
                 onChange={(e) => setLocationQuery(e.target.value)}
-                placeholder="Cari alamat atau titik pertemuan (misal: Politeknik Citra Widya Edukasi)..."
+                placeholder="Cari alamat atau titik pertemuan (misal: Asrama Sarana Citra)..."
                 className="w-full bg-gray-100 rounded-xl pl-10 pr-9 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
               />
               {locationQuery && (
@@ -797,7 +758,6 @@ export default function SellProductFlow({
         </div>
 
         <div className="max-w-2xl w-full mx-auto px-4 py-3 space-y-4 flex-1 pb-10">
-          {/* Peta Google Maps Dinamis Sesuai Pilihan di Daftar */}
           {activeMapPlace ? (
             <div className="rounded-2xl overflow-hidden border border-gray-200 shadow-xs bg-gray-50">
               <div className="relative h-52 sm:h-60 w-full bg-gray-200">
@@ -869,17 +829,21 @@ export default function SellProductFlow({
             </div>
           )}
 
-          {/* Daftar Saran Tempat Terdekat (dari GPS Perangkat) atau Hasil Pencarian */}
           <div>
-            <p className="text-xs font-bold text-gray-500 mb-2">
-              {isSearchingLoc || isLocatingGps
-                ? 'Memuat daftar titik lokasi akurat...'
-                : locationQuery.trim()
-                ? 'Hasil pencarian alamat (klik untuk mengarahkan pin peta):'
-                : searchResults.length > 0
-                ? 'Saran titik COD terdekat di sekitar lokasi perangkat Anda:'
-                : 'Ketik nama jalan/gedung atau nyalakan lokasi perangkat untuk memunculkan daftar.'}
-            </p>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-bold text-gray-500">
+                {locationQuery.trim()
+                  ? 'Hasil pencarian alamat (klik untuk mengarahkan pin peta):'
+                  : searchResults.length > 0
+                  ? 'Saran titik COD terdekat di sekitar lokasi perangkat Anda:'
+                  : 'Ketik nama jalan/gedung atau nyalakan lokasi perangkat untuk memunculkan daftar.'}
+              </p>
+              {(isSearchingLoc || isLocatingGps) && (
+                <span className="text-[11px] font-semibold text-teal-700 animate-pulse">
+                  Mencari...
+                </span>
+              )}
+            </div>
 
             {searchResults.length > 0 && (
               <div className="divide-y divide-gray-100 border border-gray-200 rounded-2xl overflow-hidden bg-white">
