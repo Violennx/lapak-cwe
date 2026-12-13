@@ -35,6 +35,15 @@ const CATEGORY_OPTIONS = [
   { main: 'Jasa & Lainnya', sub: 'Jasa Desain, Print & Kebutuhan Kampus' },
 ];
 
+function formatSmartPlaceQuery(raw) {
+  return raw
+    .replace(/grand\s*s?wisata/gi, 'Grand Wisata')
+    .replace(/citra\s*widya/gi, 'Citra Widya')
+    .replace(/harapan\s*indah/gi, 'Harapan Indah')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export default function SellProductFlow({
   currentUser,
   supabase,
@@ -244,43 +253,48 @@ export default function SellProductFlow({
     );
   }, [locationQuery, showToast]);
 
-  // Pencarian alamat super cepat via /api/geocode + pembatalan request lama otomatis
+  // Pencarian alamat cepat & presisi dengan Google Maps
   useEffect(() => {
     if (step !== 'location') return;
 
-    const q = locationQuery.trim();
-    if (!q) {
+    const rawQ = locationQuery.trim();
+    if (!rawQ) {
       setSearchResults(nearbyPlaces);
       setIsSearchingLoc(false);
       return;
     }
 
-    const parts = q.split(',');
-    const instantTypedOption = {
-      id: `typed-${q.toLowerCase()}`,
-      title: parts[0]?.trim() || q,
+    const cleanedQ = formatSmartPlaceQuery(rawQ);
+    const parts = cleanedQ.split(',');
+
+    // Opsi utama: cari langsung nama tempat/alamat di database Google Maps
+    const googleMapsDirectOption = {
+      id: `gmaps-${cleanedQ.toLowerCase()}`,
+      title: parts[0]?.trim() || cleanedQ,
       subtitle:
         parts.length > 1
           ? parts.slice(1).join(',').trim()
-          : 'Gunakan alamat pencarian ini',
+          : 'Titik lokasi langsung dari Google Maps',
       lat: null,
       lon: null,
-      mapQuery: q,
+      mapQuery: cleanedQ,
+      isGoogleDirect: true,
     };
 
-    // Tampilkan opsi instan (0ms) agar pengguna tidak pernah menunggu
-    const cached = clientGeoCacheRef.current.get(q.toLowerCase());
-    if (cached && cached.length > 0) {
-      setSearchResults([instantTypedOption, ...cached]);
-      setActiveMapPlace(cached[0]);
+    const cached = clientGeoCacheRef.current.get(cleanedQ.toLowerCase());
+    if (cached) {
+      const mergedCached = [googleMapsDirectOption, ...cached];
+      setSearchResults(mergedCached);
+      const exactCandidate = cached.find((item) => item.isExactMatch);
+      setActiveMapPlace(exactCandidate || googleMapsDirectOption);
       setIsSearchingLoc(false);
       return;
     }
 
-    setSearchResults([instantTypedOption]);
-    setActiveMapPlace(instantTypedOption);
+    setSearchResults([googleMapsDirectOption]);
+    setActiveMapPlace(googleMapsDirectOption);
 
-    if (q.length < 3) {
+    if (cleanedQ.length < 3) {
       setIsSearchingLoc(false);
       return;
     }
@@ -289,7 +303,7 @@ export default function SellProductFlow({
     const timer = setTimeout(async () => {
       setIsSearchingLoc(true);
       try {
-        const params = new URLSearchParams({ q });
+        const params = new URLSearchParams({ q: cleanedQ });
         if (deviceCoords?.lat && deviceCoords?.lon) {
           params.set('lat', String(deviceCoords.lat));
           params.set('lon', String(deviceCoords.lon));
@@ -301,17 +315,18 @@ export default function SellProductFlow({
         const data = await res.json();
 
         if (!controller.signal.aborted && Array.isArray(data.results)) {
-          clientGeoCacheRef.current.set(q.toLowerCase(), data.results);
-          if (data.results.length > 0) {
-            setSearchResults([instantTypedOption, ...data.results]);
-            setActiveMapPlace(data.results[0]);
-          } else {
-            setSearchResults([instantTypedOption]);
-          }
+          clientGeoCacheRef.current.set(cleanedQ.toLowerCase(), data.results);
+          setSearchResults([googleMapsDirectOption, ...data.results]);
+
+          // Hanya pindahkan pin otomatis jika kandidatnya benar-benar cocok dengan kata kunci;
+          // jika tidak, pertahankan pencarian Google Maps langsung agar pin tidak meleset!
+          const exactCandidate = data.results.find((item) => item.isExactMatch);
+          setActiveMapPlace(exactCandidate || googleMapsDirectOption);
         }
       } catch (err) {
         if (err.name !== 'AbortError') {
-          setSearchResults([instantTypedOption]);
+          setSearchResults([googleMapsDirectOption]);
+          setActiveMapPlace(googleMapsDirectOption);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -693,13 +708,16 @@ export default function SellProductFlow({
   }
 
   // =========================================================================
-  // LAYAR 3: LOKASI PERTEMUAN COD (GPS PERANGKAT + PENCARIAN ALAMAT INSTAN)
+  // LAYAR 3: LOKASI PERTEMUAN COD (GPS PERANGKAT + GOOGLE MAPS PRESISI)
   // =========================================================================
   if (step === 'location') {
+    // Prioritaskan mapQuery (alamat jalan lengkap / nama tempat Google Maps),
+    // gunakan koordinat mentah hanya untuk titik GPS perangkat / titik Overpass terdekat
     const mapQueryTarget =
-      activeMapPlace?.lat != null && activeMapPlace?.lon != null
+      activeMapPlace?.mapQuery ||
+      (activeMapPlace?.lat != null && activeMapPlace?.lon != null
         ? `${activeMapPlace.lat},${activeMapPlace.lon}`
-        : activeMapPlace?.mapQuery || 'Indonesia';
+        : 'Indonesia');
     const mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
       mapQueryTarget
     )}&z=17&output=embed`;
@@ -741,7 +759,7 @@ export default function SellProductFlow({
                 type="text"
                 value={locationQuery}
                 onChange={(e) => setLocationQuery(e.target.value)}
-                placeholder="Cari alamat atau titik pertemuan (misal: Asrama Sarana Citra)..."
+                placeholder="Cari alamat atau nama tempat (misal: Kampung Kecil Grand Wisata)..."
                 className="w-full bg-gray-100 rounded-xl pl-10 pr-9 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
               />
               {locationQuery && (
@@ -862,6 +880,11 @@ export default function SellProductFlow({
                           {place.isCurrentDevice && (
                             <span className="px-1.5 py-0.5 rounded bg-teal-600 text-white text-[10px] font-bold shrink-0">
                               GPS Anda
+                            </span>
+                          )}
+                          {place.isGoogleDirect && (
+                            <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold shrink-0">
+                              Google Maps
                             </span>
                           )}
                           <p className="text-sm font-bold text-gray-900 truncate">
@@ -1352,9 +1375,10 @@ export default function SellProductFlow({
                     <iframe
                       title="Pratinjau Titik COD"
                       src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                        selectedLocation.lat != null && selectedLocation.lon != null
-                          ? `${selectedLocation.lat},${selectedLocation.lon}`
-                          : selectedLocation.mapQuery || selectedLocation.title
+                        selectedLocation.mapQuery ||
+                          (selectedLocation.lat != null && selectedLocation.lon != null
+                            ? `${selectedLocation.lat},${selectedLocation.lon}`
+                            : selectedLocation.title)
                       )}&z=17&output=embed`}
                       className="w-full h-full border-0"
                       loading="lazy"
