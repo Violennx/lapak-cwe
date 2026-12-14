@@ -10,7 +10,8 @@ import AuthModal from '../components/AuthModal';
 import ChatFullScreen from '@/components/ChatFullScreen';
 import RulesModal from '../components/RulesModal';
 import {
-  categories,  updates as initialUpdates,
+  categories,
+  updates as initialUpdates,
 } from '../utils/dummyData';
 
 // Data Profil Penjual Bawaan
@@ -1017,7 +1018,8 @@ const handleSaveProfile = async (e) => {
 
   // Fungsi Keranjang Belanja
   // Fungsi Keranjang Belanja (Sinkron TiDB Cloud)
-      const handleAddToCart = async (product) => {
+      const handleAddToCart = async (product) => {
+
         setCart((prev) => {
           const existing = prev.find((item) => item.product.id === product.id);
           if (existing) {
@@ -1055,7 +1057,8 @@ const handleSaveProfile = async (e) => {
               item.product.id === productId ? { ...item, quantity: nextQty } : item
             )
             .filter((item) => item.quantity > 0)
-        );        if (currentUser?.id_user) {
+        );
+        if (currentUser?.id_user) {
           await fetch('/api/cart', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -1069,7 +1072,8 @@ const handleSaveProfile = async (e) => {
       };
 
     const handleRemoveFromCart = async (productId) => {
-      setCart((prev) => prev.filter((item) => item.product.id !== productId));      if (currentUser?.id_user) {
+      setCart((prev) => prev.filter((item) => item.product.id !== productId));
+      if (currentUser?.id_user) {
         await fetch(`/api/cart?id_user=${currentUser.id_user}&id_barang=${productId}`, {
           method: 'DELETE',
         });
@@ -2860,6 +2864,37 @@ const handleSaveProfile = async (e) => {
                   showToast={showToast}
                 />
               )}
+
+            {/* TAMPILAN FULL PAGE: JUAL / UPLOAD PRODUK JUALAN */}
+            {activeNav === 'Jual' && (
+              <SellProductFlow
+                currentUser={currentUser}
+                supabase={supabase}
+                productList={productList}
+                onClose={() => setActiveNav('Jelajahi')}
+                onSuccessCreated={async (productName) => {
+                  await fetchProductsFromDB();
+                  setUpdateList((prev) => [
+                    {
+                      id: Date.now(),
+                      user: 'Iklan Tayang',
+                      text: `Barang "${productName}" berhasil dipajang di Lapak CWE!`,
+                      time: 'Baru saja',
+                      isPromo: true,
+                    },
+                    ...prev,
+                  ]);
+                }}
+                onGoToManageListings={(newlyCreatedItem) => {
+                  setActiveNav('Jelajahi');
+                  if (newlyCreatedItem) {
+                    setStatsTargetProduct(newlyCreatedItem);
+                    setIsStatsOpen(true);
+                  }
+                }}
+                showToast={showToast}
+              />
+            )}
 
             {/* TAMPILAN 3: PEMBARUAN */}
             {activeNav === 'Pembaruan' && (
