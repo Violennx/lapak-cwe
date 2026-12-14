@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
 import { supabase } from '../utils/supabaseClient';
@@ -2911,201 +2911,251 @@ const handleSaveProfile = async (e) => {
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-4 pt-1">
-                    <div className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                          {currentUser.avatar ? (
-                            <img
-                              src={currentUser.avatar}
-                              alt={currentUser.name}
-                              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-gray-200 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-teal-600 text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shrink-0">
-                              {currentUser.name.charAt(0).toUpperCase()}
-                            </div>
-                          )}
+                  <div className="space-y-5 pt-1 pb-6">
+                    {(() => {
+                      const myAllProducts = productList.filter(
+                        (item) =>
+                          (currentUser.id_user && item.id_user === currentUser.id_user) ||
+                          (item.store &&
+                            currentUser.name &&
+                            item.store.toLowerCase() === currentUser.name.toLowerCase())
+                      );
+                      const mySoldCount = myAllProducts.filter(
+                        (item) => String(item.status || '').toLowerCase() === 'terjual'
+                      ).length;
+                      const ratedItems = myAllProducts.filter((item) => Number(item.rating || 0) > 0);
+                      const myAvgRating =
+                        ratedItems.length > 0
+                          ? (
+                              ratedItems.reduce((sum, item) => sum + Number(item.rating || 0), 0) /
+                              ratedItems.length
+                            ).toFixed(1)
+                          : '5.0';
+                      const myFollowersCount = Number(
+                        (typeof sellerFollowersMap !== 'undefined' &&
+                          sellerFollowersMap?.[currentUser.name]) ||
+                          0
+                      );
+                      const recommendedForMe = productList
+                        .filter(
+                          (item) =>
+                            !(
+                              (currentUser.id_user && item.id_user === currentUser.id_user) ||
+                              (item.store &&
+                                currentUser.name &&
+                                item.store.toLowerCase() === currentUser.name.toLowerCase())
+                            )
+                        )
+                        .slice(0, 6);
 
-                          <div className="min-w-0">
-                            <h1 className="text-base sm:text-xl font-bold text-gray-900 truncate">
-                              {currentUser.name}
-                            </h1>
-                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                              <span className="text-amber-500 text-sm">★★★★★</span>
-                              <span className="text-xs font-semibold text-gray-700">
-                                5.0 (12 Review)
-                              </span>
+                      return (
+                        <>
+                          {/* KARTU PROFIL INFORMATIF ALA PROFIL PENJUAL */}
+                          <div className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-4">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                                {currentUser.avatar ? (
+                                  <img
+                                    src={currentUser.avatar}
+                                    alt={currentUser.name}
+                                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-gray-200 shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-teal-600 text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shrink-0">
+                                    {currentUser.name.charAt(0).toUpperCase()}
+                                  </div>
+                                )}
+
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <h1 className="text-base sm:text-xl font-bold text-gray-900 truncate">
+                                      {currentUser.name}
+                                    </h1>
+                                    <span className="inline-flex items-center gap-1 bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                                      ✓ Terverifikasi Kampus
+                                    </span>
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                                    <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 font-bold px-2 py-0.5 rounded-md">
+                                      ★ {myAvgRating}
+                                    </span>
+                                    <span className="text-teal-700 font-semibold">
+                                      ⚡ Sangat Responsif
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center gap-1 text-xs pt-0.5">
+                                    <span className="font-bold text-gray-900">
+                                      {myFollowersCount.toLocaleString('id-ID')}
+                                    </span>
+                                    <span className="text-gray-500">Pengikut</span>
+                                  </div>
+
+                                  <p className="text-[11px] text-gray-500 truncate">
+                                    {currentUser.city || 'Kampus CWE'} · {orders.length} Pesanan
+                                  </p>
+                                </div>
+                              </div>
+
+                              <button
+                                onClick={() => setIsAccountDetailOpen(true)}
+                                className="text-xs font-semibold text-teal-700 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg border border-teal-200 shrink-0 cursor-pointer"
+                              >
+                                Detail akun ›
+                              </button>
                             </div>
-                            <p className="text-[11px] text-gray-500 mt-1 truncate">
-                              {currentUser.city || 'Kampus CWE'} · {orders.length} Pesanan
-                            </p>
+
+                            {/* Bio Lapak Pengguna */}
+                            <div className="bg-gray-50 border border-gray-100 rounded-xl p-3 text-xs text-gray-600 leading-relaxed">
+                              {currentUser.bio ||
+                                ('Lapak resmi ' + currentUser.name + ' di Lapak CWE. Siap COD di area kampus maupun titik temu yang disepakati.')}
+                            </div>
+
+                            {/* 3 Kolom Statistik Lapak */}
+                            <div className="grid grid-cols-3 divide-x divide-gray-200 border border-gray-200 rounded-xl py-3 text-center bg-white">
+                              <div>
+                                <p className="text-sm sm:text-base font-extrabold text-gray-900">
+                                  {myAllProducts.length}
+                                </p>
+                                <p className="text-[11px] text-gray-500 mt-0.5">Barang Dijual</p>
+                              </div>
+                              <div>
+                                <p className="text-sm sm:text-base font-extrabold text-gray-900">
+                                  {myAvgRating} ★
+                                </p>
+                                <p className="text-[11px] text-gray-500 mt-0.5">Rating Lapak</p>
+                              </div>
+                              <div>
+                                <p className="text-sm sm:text-base font-extrabold text-gray-900">
+                                  {mySoldCount}
+                                </p>
+                                <p className="text-[11px] text-gray-500 mt-0.5">Terjual</p>
+                              </div>
+                            </div>
+
+                            {/* Tombol Aksi Profil */}
+                            <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1">
+                              <button
+                                onClick={openEditProfile}
+                                className="py-2.5 px-3 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-800 font-semibold text-xs text-center transition cursor-pointer"
+                              >
+                                Edit Profil
+                              </button>
+                              <button
+                                onClick={handleShareProfile}
+                                className="py-2.5 px-3 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-800 font-semibold text-xs text-center transition cursor-pointer"
+                              >
+                                Share Profil
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setSettingsSubView('menu');
+                                  setIsSettingsOpen(true);
+                                }}
+                                className="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs text-center truncate transition cursor-pointer"
+                              >
+                                Setting / Pengaturan
+                              </button>
+                            </div>
                           </div>
-                        </div>
 
-                        <button
-                          onClick={() => setIsAccountDetailOpen(true)}
-                          className="text-xs font-semibold text-teal-700 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg border border-teal-200 shrink-0 cursor-pointer"
-                        >
-                          Detail akun ›
-                        </button>
-                      </div>
+                          {/* KATALOG BARANG ANDA (SEMUA PRODUK YANG PERNAH DIJUAL) */}
+                          <div className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <h2 className="text-sm sm:text-base font-bold text-gray-900">
+                                  Katalog Barang Anda ({myAllProducts.length})
+                                </h2>
+                                <p className="text-[11px] text-gray-500">
+                                  Daftar seluruh produk yang pernah Anda tayangkan di Lapak CWE
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-3 shrink-0">
+                                {draftList.length > 0 && (
+                                  <button
+                                    onClick={() => setIsDraftModalOpen(true)}
+                                    className="text-xs font-bold text-teal-700 hover:underline cursor-pointer"
+                                  >
+                                    📄 Draft ({draftList.length})
+                                  </button>
+                                )}
+                                <button
+                                  onClick={triggerSellFlow}
+                                  className="text-xs font-bold text-red-600 hover:underline cursor-pointer"
+                                >
+                                  + Tambah ke Katalog
+                                </button>
+                              </div>
+                            </div>
 
-                      <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-4 pt-4 border-t border-gray-100">
-                        <button
-                          onClick={openEditProfile}
-                          className="py-2 px-3 rounded-full border border-gray-300 hover:bg-gray-50 text-gray-800 font-semibold text-xs text-center transition cursor-pointer"
-                        >
-                          Edit Profil
-                        </button>
-                        <button
-                          onClick={handleShareProfile}
-                          className="py-2 px-3 rounded-full border border-gray-300 hover:bg-gray-50 text-gray-800 font-semibold text-xs text-center transition cursor-pointer"
-                        >
-                          Share Profil
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSettingsSubView('menu');
-                            setIsSettingsOpen(true);
-                          }}
-                          className="py-2 px-3 rounded-full border border-gray-300 hover:bg-gray-50 text-gray-800 font-semibold text-xs text-center truncate transition cursor-pointer"
-                        >
-                          Setting / Pengaturan
-                        </button>
-                      </div>
-                    </div>
+                            {myAllProducts.length === 0 ? (
+                              <div className="border border-dashed border-gray-300 rounded-2xl py-10 px-4 text-center space-y-2.5">
+                                <p className="text-xs sm:text-sm text-gray-600 font-medium">
+                                  Anda belum pernah mengunggah barang ke katalog.
+                                </p>
+                                <button
+                                  onClick={triggerSellFlow}
+                                  className="inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer"
+                                >
+                                  + Mulai Jual Barang Pertama
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                                {myAllProducts.map((item) => (
+                                  <ProductCard
+                                    key={item.id}
+                                    product={item}
+                                    isLiked={likedIds.includes(item.id)}
+                                    onToggleLike={toggleLike}
+                                    onSelectProduct={handleSelectProductDetail}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </div>
 
-                    <div className="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 space-y-3">
-                      <div className="flex items-center bg-white border border-gray-300 rounded-xl px-3 py-2">
-                        <svg
-                          className="w-4 h-4 text-gray-400 mr-2 shrink-0"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"
-                          />
-                        </svg>
-                        <input
-                          type="text"
-                          value={profileSearch}
-                          onChange={(e) => setProfileSearch(e.target.value)}
-                          placeholder="Cari barang yg pernah dijual..."
-                          className="w-full bg-white text-xs sm:text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
-                        />
-                        {profileSearch && (
-                          <button
-                            onClick={() => setProfileSearch('')}
-                            className="text-gray-400 hover:text-gray-700 text-xs font-bold px-1 cursor-pointer"
-                          >
-                            ✕
-                          </button>
-                        )}
-                      </div>
+                          {/* REKOMENDASI BARANG UNTUK ANDA */}
+                          <div className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3.5">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <h2 className="text-sm sm:text-base font-bold text-gray-900">
+                                  Rekomendasi Barang Untuk Anda
+                                </h2>
+                                <p className="text-[11px] text-gray-500">
+                                  Pilihan barang menarik dari mahasiswa lain di sekitar kampus
+                                </p>
+                              </div>
+                              <button
+                                onClick={() => setActiveNav('Jelajahi')}
+                                className="text-xs font-bold text-teal-700 hover:underline cursor-pointer shrink-0"
+                              >
+                                Lihat Semua ›
+                              </button>
+                            </div>
 
-                      <div className="grid grid-cols-3 divide-x divide-gray-300 bg-white border border-gray-200 rounded-xl py-1.5 text-xs">
-                        <div className="px-2 flex items-center justify-center">
-                          <select
-                            aria-label="Filter kondisi"
-                            value={profileConditionFilter}
-                            onChange={(e) => setProfileConditionFilter(e.target.value)}
-                            className="w-full bg-white text-gray-800 font-semibold text-xs text-center focus:outline-none cursor-pointer"
-                          >
-                            <option value="Semua">Filter: Semua</option>
-                            <option value="Barang baru">Barang baru</option>
-                            <option value="Seperti baru">Seperti baru</option>
-                            <option value="Tidak terlalu sering dipakai">Bekas Terawat</option>
-                          </select>
-                        </div>
-
-                        <div className="px-2 flex items-center justify-center">
-                          <select
-                            aria-label="Filter kategori"
-                            value={profileCategoryFilter}
-                            onChange={(e) => setProfileCategoryFilter(e.target.value)}
-                            className="w-full bg-white text-gray-800 font-semibold text-xs text-center focus:outline-none cursor-pointer"
-                          >
-                            <option value="Semua">Kategori: Semua</option>
-                            {sellableCategories.map((cat) => (
-                              <option key={cat.name} value={cat.name}>
-                                {cat.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="px-2 flex items-center justify-center">
-                          <select
-                            aria-label="Urutkan harga"
-                            value={profilePriceSort}
-                            onChange={(e) => setProfilePriceSort(e.target.value)}
-                            className="w-full bg-white text-gray-800 font-semibold text-xs text-center focus:outline-none cursor-pointer"
-                          >
-                            <option value="Default">Harga: Default</option>
-                            <option value="Termurah">Harga Termurah</option>
-                            <option value="Termahal">Harga Termahal</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-3 gap-2">
-                        <h2 className="text-sm font-bold text-gray-900">
-                          Katalog Barang ({profileCatalogProducts.length})
-                        </h2>
-                        <div className="flex items-center gap-3">
-                          {draftList.length > 0 && (
-                            <button
-                              onClick={() => setIsDraftModalOpen(true)}
-                              className="text-xs font-bold text-teal-700 hover:underline cursor-pointer"
-                            >
-                              📄 Draft ({draftList.length})
-                            </button>
-                          )}
-                          <button
-                            onClick={triggerSellFlow}
-                            className="text-xs font-bold text-red-600 hover:underline cursor-pointer"
-                          >
-                            + Tambah ke Katalog
-                          </button>
-                        </div>
-                      </div>
-
-                      {profileCatalogProducts.length === 0 ? (
-                        <div className="border border-dashed border-gray-300 rounded-2xl py-10 text-center text-xs text-gray-500">
-                          Tidak ada barang yang cocok dengan filter pencarianmu.{' '}
-                          <button
-                            onClick={() => {
-                              setProfileSearch('');
-                              setProfileConditionFilter('Semua');
-                              setProfileCategoryFilter('Semua');
-                              setProfilePriceSort('Default');
-                            }}
-                            className="text-teal-700 font-bold underline cursor-pointer"
-                          >
-                            Reset Filter
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-                          {profileCatalogProducts.map((item) => (
-                            <ProductCard
-                              key={item.id}
-                              product={item}
-                              isLiked={likedIds.includes(item.id)}
-                              onToggleLike={toggleLike}
-                              onSelectProduct={handleSelectProductDetail}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                            {recommendedForMe.length === 0 ? (
+                              <div className="border border-dashed border-gray-200 rounded-xl py-8 text-center text-xs text-gray-500">
+                                Belum ada rekomendasi barang dari pengguna lain saat ini.
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                                {recommendedForMe.map((item) => (
+                                  <ProductCard
+                                    key={item.id}
+                                    product={item}
+                                    isLiked={likedIds.includes(item.id)}
+                                    onToggleLike={toggleLike}
+                                    onSelectProduct={handleSelectProductDetail}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 )}
               </div>
