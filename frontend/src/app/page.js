@@ -1560,57 +1560,15 @@ const handleSaveProfile = async (e) => {
             </div>
           </header>
 
-          <main className="max-w-2xl mx-auto px-4 pt-5">
-            {cartOrderSuccess ? (
-              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center shadow-xs mt-4">
-                <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
-                  ✓
-                </div>
-                <h2 className="text-xl font-bold text-gray-900">
-                  Checkout Keranjang Berhasil!
-                </h2>
-                <p className="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto mt-1.5 mb-6">
-                  Semua pesanan di keranjangmu telah diteruskan ke penjual terkait. Silakan cek statusnya di riwayat pesanan.
-                </p>
-                <div className="flex flex-col sm:flex-row gap-3 max-w-sm mx-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCartOpen(false);
-                      setCartOrderSuccess(false);
-                      setSelectedSeller(null);
-                      setSelectedProduct(null);
-                      setActiveNav('Jelajahi');
-                    }}
-                    className="flex-1 border border-gray-300 hover:bg-gray-50 py-3 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer"
-                  >
-                    Lanjut Belanja
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCartOpen(false);
-                      setCartOrderSuccess(false);
-                      setSelectedSeller(null);
-                      setSelectedProduct(null);
-                      setActiveNav('Saya');
-                      setSettingsSubView('orders');
-                      setIsSettingsOpen(true);
-                    }}
-                    className="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
-                  >
-                    Lihat Riwayat
-                  </button>
-                </div>
-              </div>
-            ) : cart.length === 0 ? (
+          <main className="max-w-2xl mx-auto px-4 pt-5 pb-10">
+            {cart.length === 0 ? (
               <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center shadow-xs mt-4">
                 <p className="text-4xl mb-3">🛒</p>
                 <h2 className="text-base sm:text-lg font-bold text-gray-900">
-                  Keranjang masih kosong
+                  Daftar keranjang masih kosong
                 </h2>
                 <p className="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto mt-1 mb-6">
-                  Buka detail produk yang kamu minati lalu tekan tombol <b>+ Keranjang</b> untuk menyimpannya di sini.
+                  Simpan barang incaranmu dari halaman detail produk dengan menekan tombol <b>+ Keranjang</b> agar mudah dibandingkan atau ditanyakan ke penjual.
                 </p>
                 <button
                   type="button"
@@ -1626,14 +1584,14 @@ const handleSaveProfile = async (e) => {
                 </button>
               </div>
             ) : (
-              <form id="fullpage-cart-form" onSubmit={handleCheckoutCart} className="space-y-4">
+              <div className="space-y-4">
                 <div className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-gray-900">
-                      Daftar Produk ({totalCartItems} barang)
+                      Daftar Barang Incaran ({totalCartItems} item)
                     </h2>
                     <span className="text-[11px] text-gray-400">
-                      Klik produk untuk melihat detail
+                      Hubungi penjual langsung untuk COD
                     </span>
                   </div>
 
@@ -1642,156 +1600,106 @@ const handleSaveProfile = async (e) => {
                       <div
                         key={product.id}
                         onClick={() => handleOpenProductFromCart(product)}
-                        title="Klik untuk kembali ke halaman detail produk"
-                        className="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 bg-gray-50/60 hover:border-teal-500 hover:bg-teal-50/30 transition cursor-pointer group"
+                        title="Klik untuk melihat detail produk"
+                        className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/60 hover:border-teal-500 hover:bg-teal-50/20 transition cursor-pointer group space-y-3"
                       >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 border border-gray-200 bg-white"
-                          />
-                          <div className="min-w-0">
-                            <span className="inline-block text-[10px] font-semibold text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded mb-1">
-                              {product.store}
-                            </span>
-                            <h3 className="text-xs sm:text-sm font-bold text-gray-900 group-hover:text-teal-700 line-clamp-2 leading-snug">
-                              {product.name}
-                            </h3>
-                            <p className="text-xs sm:text-sm font-bold text-teal-700 mt-1">
-                              Rp {(product.price * quantity).toLocaleString('id-ID')}
-                            </p>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <img
+                              src={product.image}
+                              alt={product.name}
+                              className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 border border-gray-200 bg-white"
+                            />
+                            <div className="min-w-0">
+                              <span className="inline-block text-[10px] font-semibold text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded mb-1">
+                                {product.store}
+                              </span>
+                              <h3 className="text-xs sm:text-sm font-bold text-gray-900 group-hover:text-teal-700 line-clamp-2 leading-snug">
+                                {product.name}
+                              </h3>
+                              <p className="text-xs sm:text-sm font-bold text-teal-700 mt-1">
+                                Rp {(product.price * quantity).toLocaleString('id-ID')}
+                              </p>
+                              {product.location && (
+                                <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                                  📍 {product.location}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex flex-col items-end gap-2 shrink-0"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveFromCart(product.id)}
+                              title="Hapus dari daftar"
+                              className="text-gray-400 hover:text-red-600 text-xs font-bold p-1 cursor-pointer"
+                            >
+                              🗑️
+                            </button>
+                            <div className="flex items-center gap-1.5 bg-white border border-gray-300 rounded-lg p-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateCartQty(product.id, -1)}
+                                className="w-7 h-7 rounded-md text-gray-700 font-bold text-xs flex items-center justify-center hover:bg-gray-100 cursor-pointer"
+                              >
+                                -
+                              </button>
+                              <span className="text-xs font-bold w-6 text-center">{quantity}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateCartQty(product.id, 1)}
+                                className="w-7 h-7 rounded-md text-gray-700 font-bold text-xs flex items-center justify-center hover:bg-gray-100 cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
                           </div>
                         </div>
 
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="flex flex-col items-end gap-2 shrink-0"
+                          className="pt-2.5 border-t border-gray-200/80 flex items-center gap-2"
                         >
                           <button
                             type="button"
-                            onClick={() => handleRemoveFromCart(product.id)}
-                            title="Hapus dari keranjang"
-                            className="text-gray-400 hover:text-red-600 text-xs font-bold p-1 cursor-pointer"
+                            onClick={() => handleOpenProductFromCart(product)}
+                            className="flex-1 py-2 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 text-xs font-semibold cursor-pointer"
                           >
-                            🗑️
+                            Lihat Detail
                           </button>
-                          <div className="flex items-center gap-1.5 bg-white border border-gray-300 rounded-lg p-0.5">
-                            <button
-                              type="button"
-                              onClick={() => handleUpdateCartQty(product.id, -1)}
-                              className="w-7 h-7 rounded-md text-gray-700 font-bold text-xs flex items-center justify-center hover:bg-gray-100 cursor-pointer"
-                            >
-                              -
-                            </button>
-                            <span className="text-xs font-bold w-6 text-center">{quantity}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleUpdateCartQty(product.id, 1)}
-                              className="w-7 h-7 rounded-md text-gray-700 font-bold text-xs flex items-center justify-center hover:bg-gray-100 cursor-pointer"
-                            >
-                              +
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openChatWithSeller(product.store, product.name)}
+                            className="flex-1 py-2 px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+                          >
+                            💬 Chat Penjual
+                          </button>
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
-                  <div>
-                    <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-2">
-                      Metode Pembayaran
-                    </label>
-                    <div className="grid grid-cols-3 gap-2.5">
-                      {['COD Kampus', 'QRIS', 'Transfer Bank'].map((method) => (
-                        <button
-                          type="button"
-                          key={method}
-                          onClick={() => setSelectedPayment(method)}
-                          className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                            selectedPayment === method
-                              ? 'border-teal-600 bg-teal-50 text-teal-800'
-                              : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                          }`}
-                        >
-                          {method}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {selectedPayment === 'QRIS' && (
-                    <div className="space-y-3 pt-1">
-                      {cart.map(({ product, quantity }) => (
-                        <QrisBarcodeCard
-                          key={product.id}
-                          product={product}
-                          amount={product.price * quantity}
-                        />
-                      ))}
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="block text-xs sm:text-sm font-bold text-gray-900 mb-1.5">
-                      Titik COD / Alamat Kost
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Contoh: Kantin Utama Kampus / Lobi Gedung"
-                      value={codLocation}
-                      onChange={(e) => setCodLocation(e.target.value)}
-                      className="w-full bg-white text-gray-900 border border-gray-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-teal-600"
-                    />
-                  </div>
-
-                  <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
-                    ⚠️ Demi keamanan transaksi, jangan memberikan nomor rekening, kode OTP, atau data pribadi ke sembarang orang.
-                  </p>
-                </div>
-
-                <div className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-2 text-xs sm:text-sm">
-                  <div className="flex justify-between text-gray-500">
-                    <span>Total Harga ({totalCartItems} barang)</span>
-                    <span>Rp {totalCartPrice.toLocaleString('id-ID')}</span>
-                  </div>
-                  <div className="flex justify-between text-gray-500">
-                    <span>Biaya Layanan Kampus</span>
-                    <span className="text-teal-700 font-semibold">Gratis</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-gray-900 text-sm sm:text-base pt-2 border-t border-gray-100">
-                    <span>Total Pembayaran</span>
-                    <span className="text-red-600">
+                <div className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <span className="text-gray-600 font-medium">
+                      Estimasi Total ({totalCartItems} barang)
+                    </span>
+                    <span className="font-extrabold text-gray-900 text-sm sm:text-base">
                       Rp {totalCartPrice.toLocaleString('id-ID')}
                     </span>
                   </div>
-                </div>
-              </form>
-            )}
-          </main>
-
-          {cart.length > 0 && !cartOrderSuccess && (
-            <div className="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-40">
-              <div className="max-w-2xl mx-auto px-4 h-18 py-2.5 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-[11px] text-gray-500">Total Pembayaran</p>
-                  <p className="text-base sm:text-lg font-bold text-gray-900">
-                    Rp {totalCartPrice.toLocaleString('id-ID')}
+                  <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 leading-relaxed">
+                    ⚠️ Keranjang berfungsi sebagai daftar simpan barang incaran. Klik <b>Chat Penjual</b> pada tiap barang untuk menyepakati titik COD dan memeriksa kondisi barang secara langsung sebelum membayar.
                   </p>
                 </div>
-                <button
-                  type="submit"
-                  form="fullpage-cart-form"
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold px-6 sm:px-8 py-3 rounded-xl text-xs sm:text-sm shadow-xs cursor-pointer"
-                >
-                  Checkout Sekarang ({totalCartItems})
-                </button>
               </div>
-            </div>
-          )}
+            )}
+          </main>
         </div>
       ) : selectedSeller ? (
         /* =========================================================
