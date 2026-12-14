@@ -10,9 +10,7 @@ import AuthModal from '../components/AuthModal';
 import ChatFullScreen from '@/components/ChatFullScreen';
 import RulesModal from '../components/RulesModal';
 import {
-  categories,
-  products as initialProducts,
-  updates as initialUpdates,
+  categories,  updates as initialUpdates,
 } from '../utils/dummyData';
 
 // Data Profil Penjual Bawaan
@@ -302,7 +300,7 @@ export default function Home() {
   const [pendingSellAfterRules, setPendingSellAfterRules] = useState(false);
 
   // Data Dinamis
-  const [productList, setProductList] = useState(initialProducts);
+  const [productList, setProductList] = useState([]);
   const [updateList, setUpdateList] = useState(initialUpdates);
   const [orders, setOrders] = useState([]);
 
@@ -460,8 +458,8 @@ export default function Home() {
     try {
       const res = await fetch('/api/products', { cache: 'no-store' });
       const data = await res.json();
-      if (res.ok && Array.isArray(data.products) && data.products.length > 0) {
-        setProductList([...data.products, ...initialProducts]);
+      if (res.ok && Array.isArray(data.products)) {
+        setProductList(data.products);
 
         // Sinkronkan jumlah pengikut tiap penjual dari TiDB Cloud
         const followersMap = {};
@@ -695,11 +693,8 @@ export default function Home() {
     setIsReviewFormOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    // Catat klik ke TiDB Cloud jika bukan produk dummy
-    const isDummy = initialProducts.some(
-      (d) => d.id === prod.id && d.store === prod.store
-    );
-    if (!isDummy && prod?.id) {
+    // Catat klik ke TiDB Cloud
+    if (prod?.id) {
       fetch('/api/analytics', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -780,11 +775,7 @@ export default function Home() {
         return;
       }
 
-      const isDummy = initialProducts.some(
-        (d) => d.id === selectedProduct.id && d.store === selectedProduct.store
-      );
-
-      if (!isDummy) {
+      if (selectedProduct?.id) {
         const res = await fetch('/api/reviews', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1026,9 +1017,7 @@ const handleSaveProfile = async (e) => {
 
   // Fungsi Keranjang Belanja
   // Fungsi Keranjang Belanja (Sinkron TiDB Cloud)
-      const handleAddToCart = async (product) => {
-        const isDummy = initialProducts.some((d) => d.id === product.id && d.store === product.store);
-
+      const handleAddToCart = async (product) => {
         setCart((prev) => {
           const existing = prev.find((item) => item.product.id === product.id);
           if (existing) {
@@ -1042,7 +1031,7 @@ const handleSaveProfile = async (e) => {
         });
         showToast(`✓ "${product.name}" masuk ke keranjang`);
 
-        if (currentUser?.id_user && !isDummy) {
+        if (currentUser?.id_user) {
           await fetch('/api/cart', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1066,10 +1055,7 @@ const handleSaveProfile = async (e) => {
               item.product.id === productId ? { ...item, quantity: nextQty } : item
             )
             .filter((item) => item.quantity > 0)
-        );
-
-        const isDummy = initialProducts.some((d) => d.id === productId);
-        if (currentUser?.id_user && !isDummy) {
+        );        if (currentUser?.id_user) {
           await fetch('/api/cart', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -1083,10 +1069,7 @@ const handleSaveProfile = async (e) => {
       };
 
     const handleRemoveFromCart = async (productId) => {
-      setCart((prev) => prev.filter((item) => item.product.id !== productId));
-
-      const isDummy = initialProducts.some((d) => d.id === productId);
-      if (currentUser?.id_user && !isDummy) {
+      setCart((prev) => prev.filter((item) => item.product.id !== productId));      if (currentUser?.id_user) {
         await fetch(`/api/cart?id_user=${currentUser.id_user}&id_barang=${productId}`, {
           method: 'DELETE',
         });
@@ -1103,12 +1086,7 @@ const handleSaveProfile = async (e) => {
       }
 
       const dbItems = cart
-        .filter(
-          (item) =>
-            !initialProducts.some(
-              (d) => d.id === item.product.id && d.store === item.product.store
-            )
-        )
+        .filter((item) => Boolean(item.product?.id))
         .map((item) => ({
           id_barang: item.product.id,
           price: item.product.price,
