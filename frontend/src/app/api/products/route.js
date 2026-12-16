@@ -82,6 +82,7 @@ export async function POST(request) {
       description,
       location,
       imageUrl,
+      imageUrls,
       qrisImageUrl,
     } = body;
 
@@ -173,6 +174,7 @@ export async function PUT(request) {
       description,
       location,
       imageUrl,
+      imageUrls,
     } = body;
 
     if (!id_barang || !id_user) {

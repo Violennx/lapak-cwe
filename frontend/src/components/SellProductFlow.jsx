@@ -418,28 +418,31 @@ export default function SellProductFlow({
 
     setIsSubmitting(true);
     try {
-      const coverSlot = activePhotos[0];
-      let uploadedImageUrl = coverSlot.previewUrl;
+      const uploadedImageUrls = [];
+      for (const slot of activePhotos) {
+        let url = slot.previewUrl;
+        if (slot.file) {
+          const ext = slot.file.name.split('.').pop() || 'jpg';
+          const filePath = `products/${Date.now()}-${Math.random()
+            .toString(36)
+            .substring(2, 8)}.${ext}`;
 
-      if (coverSlot.file) {
-        const ext = coverSlot.file.name.split('.').pop() || 'jpg';
-        const filePath = `products/${Date.now()}-${Math.random()
-          .toString(36)
-          .substring(2, 8)}.${ext}`;
+          const { error: uploadErr } = await supabase.storage
+            .from('product-images')
+            .upload(filePath, slot.file);
 
-        const { error: uploadErr } = await supabase.storage
-          .from('product-images')
-          .upload(filePath, coverSlot.file);
+          if (uploadErr) {
+            throw new Error('Gagal mengunggah foto produk: ' + uploadErr.message);
+          }
 
-        if (uploadErr) {
-          throw new Error('Gagal mengunggah foto produk: ' + uploadErr.message);
+          const { data: pubUrl } = supabase.storage
+            .from('product-images')
+            .getPublicUrl(filePath);
+          url = pubUrl.publicUrl;
         }
-
-        const { data: pubUrl } = supabase.storage
-          .from('product-images')
-          .getPublicUrl(filePath);
-        uploadedImageUrl = pubUrl.publicUrl;
+        if (url) uploadedImageUrls.push(url);
       }
+      const uploadedImageUrl = uploadedImageUrls[0] || '';
 
       const finalLocationText = selectedLocation
         ? selectedLocation.title
@@ -459,6 +462,7 @@ export default function SellProductFlow({
             description: description.trim(),
             location: finalLocationText,
             imageUrl: uploadedImageUrl,
+            imageUrls: uploadedImageUrls,
           }),
         });
 
@@ -476,6 +480,7 @@ export default function SellProductFlow({
           description: description.trim(),
           location: finalLocationText,
           image: uploadedImageUrl,
+            images: uploadedImageUrls,
         };
 
         if (onSuccessEdited) {
@@ -510,6 +515,7 @@ export default function SellProductFlow({
           description: finalDescription,
           location: finalLocationText,
           imageUrl: uploadedImageUrl,
+            imageUrls: uploadedImageUrls,
           qrisImageUrl: '',
         }),
       });
@@ -529,6 +535,7 @@ export default function SellProductFlow({
         name: title.trim(),
         price: finalPrice,
         image: uploadedImageUrl,
+            images: uploadedImageUrls,
         location: finalLocationText,
         condition,
         category: selectedCategory.main,

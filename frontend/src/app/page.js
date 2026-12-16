@@ -355,6 +355,7 @@ export default function Home() {
       if (!res.ok) throw new Error(data.error || 'Gagal menghapus produk');
 
       setSelectedProduct(null);
+    setActiveProductImageIdx(0);
       await fetchProductsFromDB();
       showToast(`🗑️ "${product.name}" dan seluruh datanya telah dihapus.`);
     } catch (err) {
@@ -407,6 +408,7 @@ export default function Home() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [activeProductImageIdx, setActiveProductImageIdx] = useState(0);
   const [checkoutProduct, setCheckoutProduct] = useState(null);
 
   // State Checkout
@@ -691,6 +693,7 @@ export default function Home() {
   // Pilih produk dan gulir layar ke atas
   const handleSelectProductDetail = (prod) => {
     setSelectedProduct(prod);
+    setActiveProductImageIdx(0);
     setIsReviewFormOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -1156,6 +1159,7 @@ const handleSaveProfile = async (e) => {
   const triggerSellFlow = () => {
     setSelectedSeller(null);
     setSelectedProduct(null);
+    setActiveProductImageIdx(0);
     setIsCartOpen(false);
     requireLogin(() => {
       setActiveNav('Jual');
@@ -1576,6 +1580,7 @@ const handleSaveProfile = async (e) => {
                     setIsCartOpen(false);
                     setSelectedSeller(null);
                     setSelectedProduct(null);
+    setActiveProductImageIdx(0);
                     setActiveNav('Jelajahi');
                   }}
                   className="bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold px-6 py-3 rounded-xl cursor-pointer"
@@ -1938,6 +1943,7 @@ const handleSaveProfile = async (e) => {
                 onClick={() => {
                   setIsOwnerMenuOpen(false);
                   setSelectedProduct(null);
+    setActiveProductImageIdx(0);
                 }}
                 className="flex items-center gap-2 text-gray-800 hover:text-teal-700 font-semibold text-sm cursor-pointer"
               >
@@ -2050,14 +2056,44 @@ const handleSaveProfile = async (e) => {
           </header>
 
           <div className="max-w-2xl mx-auto">
-            {/* Foto Produk Utama */}
-            <div className="w-full bg-gray-100">
-              <img
-                src={selectedProduct.image}
-                alt={selectedProduct.name}
-                className="w-full max-h-[420px] object-cover"
-              />
-            </div>
+            {/* Foto Produk Utama & Galeri */}
+            {(() => {
+              const gallery = Array.isArray(selectedProduct.images) && selectedProduct.images.length > 0
+                ? selectedProduct.images
+                : [selectedProduct.image];
+              const safeIdx = activeProductImageIdx < gallery.length ? activeProductImageIdx : 0;
+              return (
+                <div className="w-full bg-gray-50 border-b border-gray-100">
+                  <div className="w-full h-[320px] sm:h-[420px] flex items-center justify-center p-2 sm:p-4">
+                    <img
+                      src={gallery[safeIdx]}
+                      alt={selectedProduct.name}
+                      className="max-w-full max-h-full object-contain rounded-lg"
+                    />
+                  </div>
+                  {gallery.length > 1 && (
+                    <div className="flex items-center justify-center gap-2 px-4 pb-3">
+                      {gallery.map((imgUrl, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setActiveProductImageIdx(idx)}
+                          className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border-2 bg-white p-0.5 cursor-pointer transition ${
+                            idx === safeIdx ? 'border-teal-600 shadow-xs' : 'border-gray-200 opacity-70 hover:opacity-100'
+                          }`}
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`Foto ${idx + 1}`}
+                            className="w-full h-full object-contain"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="px-4 sm:px-5 pt-4 pb-8 space-y-6">
               {/* 1. Rincian Utama Produk */}
@@ -2133,6 +2169,7 @@ const handleSaveProfile = async (e) => {
                         onClick={() => {
                           setSelectedCategory(selectedProduct.category);
                           setSelectedProduct(null);
+    setActiveProductImageIdx(0);
                           setActiveNav('Jelajahi');
                         }}
                         className="text-teal-700 font-medium hover:underline cursor-pointer"
@@ -2486,6 +2523,7 @@ const handleSaveProfile = async (e) => {
                     onClick={() => {
                       setSelectedCategory(selectedProduct.category);
                       setSelectedProduct(null);
+    setActiveProductImageIdx(0);
                       setActiveNav('Jelajahi');
                     }}
                     className="text-xs font-bold text-teal-700 hover:underline cursor-pointer"
@@ -2766,6 +2804,7 @@ const handleSaveProfile = async (e) => {
                     await fetchProductsFromDB();
                     if (selectedProduct?.id === updatedItem.id) {
                       setSelectedProduct(updatedItem);
+    setActiveProductImageIdx(0);
                     }
                     setEditingProduct(null);
                   }}
@@ -3744,6 +3783,7 @@ const handleSaveProfile = async (e) => {
                       setCheckoutProduct(null);
                       setSelectedSeller(null);
                       setSelectedProduct(null);
+    setActiveProductImageIdx(0);
                       setActiveNav('Saya');
                       setSettingsSubView('orders');
                       setIsSettingsOpen(true);
@@ -3854,6 +3894,7 @@ const handleSaveProfile = async (e) => {
           const found = productList.find((p) => Number(p.id) === Number(prodInfo?.id));
           if (found) {
             setSelectedProduct(found);
+    setActiveProductImageIdx(0);
           }
           showToast('Silakan klik "+ Tulis Ulasan" pada halaman produk ini');
         }}
