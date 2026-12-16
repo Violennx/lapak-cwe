@@ -2,6 +2,20 @@
 
 import { useEffect } from 'react';
 
+const formatShortLocation = (loc) => {
+  if (!loc) return 'Kampus CWE';
+  const lower = String(loc).toLowerCase();
+
+  if (lower.includes('perhubungan darat c') || lower.includes('blok c')) return 'Blok C';
+  if (lower.includes('perhubungan darat b') || lower.includes('blok b')) return 'Blok B';
+  if (lower.includes('perhubungan darat a') || lower.includes('blok a')) return 'Blok A';
+  if (lower.includes('grand wisata')) return 'Grand Wisata';
+  if (lower.includes('asrama')) return 'Asrama';
+  if (lower.includes('citra widya') || lower.includes('kampus cwe')) return 'Kampus CWE';
+
+  return loc.length > 18 ? loc.slice(0, 18) + '...' : loc;
+};
+
 export default function ProductCard({ product, isLiked, onToggleLike, onSelectProduct }) {
   const statusLower = String(product.status || '').toLowerCase();
   const isSold = statusLower === 'terjual';
@@ -91,7 +105,7 @@ export default function ProductCard({ product, isLiked, onToggleLike, onSelectPr
 
       {/* Baris 3: Avatar & Nama Penjual */}
       <div className="flex items-center gap-1.5 mt-1.5">
-          {product.sellerAvatar ? (
+        {product.sellerAvatar ? (
           <img
             src={product.sellerAvatar}
             alt={product.store}
@@ -103,6 +117,15 @@ export default function ProductCard({ product, isLiked, onToggleLike, onSelectPr
           </div>
         )}
         <span className="text-xs text-gray-600 truncate">{product.store}</span>
+      </div>
+
+      {/* Baris 4: Tag Lokasi Singkat */}
+      <div className="flex items-center gap-1 text-[11px] text-gray-500 mt-1">
+        <svg className="w-3 h-3 text-gray-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span className="truncate">{formatShortLocation(product.location)}</span>
       </div>
     </div>
   );
