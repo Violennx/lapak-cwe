@@ -35,7 +35,12 @@ export async function GET() {
           WHERE pi.id_barang = p.id_barang 
           ORDER BY pi.id_foto ASC 
           LIMIT 1
-        ) AS image
+        ) AS image,
+        (
+          SELECT GROUP_CONCAT(pi.foto ORDER BY pi.id_foto ASC SEPARATOR '|||')
+          FROM product_images pi
+          WHERE pi.id_barang = p.id_barang
+        ) AS all_images
       FROM products p
       LEFT JOIN categories c ON p.id_kategori = c.id_kategori
       LEFT JOIN users u ON p.id_user = u.id_user
@@ -43,22 +48,33 @@ export async function GET() {
       ORDER BY p.id_barang DESC
     `);
 
-    const formatted = rows.map((item) => ({
-      ...item,
-      price: Number(item.price),
-      timeAgo: item.tanggal_upload
-        ? new Date(item.tanggal_upload).toLocaleDateString('id-ID', {
-            day: 'numeric',
-            month: 'short',
-          })
-        : 'Baru saja',
-      likes: 0,
-      payment: item.qrisImage ? ['COD Kampus', 'QRIS'] : ['COD Kampus', 'Transfer Bank'],
-      qrisLabel: item.qrisImage ? `QRIS ${item.store}` : '',
-      image:
-        item.image ||
-        'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80',
-    }));
+    const formatted = rows.map((item) => {
+      const defaultImage =
+        'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80';
+      const imagesArray = item.all_images
+        ? item.all_images.split('|||').filter(Boolean)
+        : item.image
+        ? [item.image]
+        : [defaultImage];
+
+      const { all_images, ...rest } = item;
+
+      return {
+        ...rest,
+        price: Number(item.price),
+        timeAgo: item.tanggal_upload
+          ? new Date(item.tanggal_upload).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'short',
+            })
+          : 'Baru saja',
+        likes: 0,
+        payment: item.qrisImage ? ['COD Kampus', 'QRIS'] : ['COD Kampus', 'Transfer Bank'],
+        qrisLabel: item.qrisImage ? `QRIS ${item.store}` : '',
+        image: imagesArray[0],
+        images: imagesArray,
+      };
+    });
 
     return NextResponse.json({ products: formatted });
   } catch (error) {
@@ -131,11 +147,18 @@ export async function POST(request) {
 
     const newProductId = prodResult.insertId;
 
-    // 3. Simpan URL foto barang (dari Supabase Storage) ke tabel product_images
-    if (imageUrl) {
+    // 3. Simpan SEMUA URL foto barang ke tabel product_images
+    const urlsToSave =
+      Array.isArray(imageUrls) && imageUrls.length > 0
+        ? imageUrls.filter(Boolean)
+        : imageUrl
+        ? [imageUrl]
+        : [];
+
+    for (const url of urlsToSave) {
       await pool.query(
         'INSERT INTO product_images (id_barang, foto) VALUES (?, ?)',
-        [newProductId, imageUrl]
+        [newProductId, url]
       );
     }
 
@@ -184,7 +207,6 @@ export async function PUT(request) {
       );
     }
 
-    // Pastikan hanya pemilik produk yang bisa mengubah
     const [ownerRows] = await pool.query(
       'SELECT id_user FROM products WHERE id_barang = ? LIMIT 1',
       [id_barang]
@@ -199,7 +221,6 @@ export async function PUT(request) {
       );
     }
 
-    // Jika hanya memperbarui status (tersedia / dipesan / terjual)
     if (status_barang && !name) {
       await pool.query(
         'UPDATE products SET status_barang = ? WHERE id_barang = ?',
@@ -210,7 +231,6 @@ export async function PUT(request) {
       });
     }
 
-    // Jika mengedit rincian produk lengkap
     let idKategori = 1;
     if (category) {
       const [catRows] = await pool.query(
@@ -243,20 +263,19 @@ export async function PUT(request) {
       ]
     );
 
-    if (imageUrl) {
-      const [imgRows] = await pool.query(
-        'SELECT id_foto FROM product_images WHERE id_barang = ? LIMIT 1',
-        [id_barang]
-      );
-      if (imgRows.length > 0) {
-        await pool.query(
-          'UPDATE product_images SET foto = ? WHERE id_barang = ?',
-          [imageUrl, id_barang]
-        );
-      } else {
+    const urlsToSave =
+      Array.isArray(imageUrls) && imageUrls.length > 0
+        ? imageUrls.filter(Boolean)
+        : imageUrl
+        ? [imageUrl]
+        : [];
+
+    if (urlsToSave.length > 0) {
+      await pool.query('DELETE FROM product_images WHERE id_barang = ?', [id_barang]);
+      for (const url of urlsToSave) {
         await pool.query(
           'INSERT INTO product_images (id_barang, foto) VALUES (?, ?)',
-          [id_barang, imageUrl]
+          [id_barang, url]
         );
       }
     }
@@ -300,7 +319,6 @@ export async function DELETE(request) {
       );
     }
 
-    // Bersihkan seluruh data terkait produk di semua tabel pendukung
     await pool.query('DELETE FROM product_analytics WHERE id_barang = ?', [id_barang]).catch(() => {});
     await pool.query('DELETE FROM reviews WHERE id_barang = ?', [id_barang]).catch(() => {});
     await pool

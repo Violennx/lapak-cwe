@@ -1359,7 +1359,8 @@ const handleSaveProfile = async (e) => {
         category: newItem.category,
         description: newItem.description.trim(),
         location: currentUser.city || 'Kampus CWE',
-        imageUrl: uploadedImageUrl,
+        imageUrl: uploadedImageUrls[0] || uploadedImageUrl,
+        imageUrls: uploadedImageUrls, // array semua URL foto
         qrisImageUrl: uploadedQrisUrl,
       }),
     });
