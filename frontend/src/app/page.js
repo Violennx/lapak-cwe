@@ -2644,7 +2644,7 @@ const handleSaveProfile = async (e) => {
           />
 
           <main className="max-w-5xl mx-auto px-4 pt-3">
-            {/* TAMPILAN 1: JELAJAHI */}
+                        {/* TAMPILAN 1: JELAJAHI */}
             {activeNav === 'Jelajahi' && (
               <>
                 <div className="rounded-xl bg-gradient-to-r from-red-700 via-red-600 to-rose-500 text-white p-5 mb-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2675,7 +2675,8 @@ const handleSaveProfile = async (e) => {
                   </button>
                 </div>
 
-                <div className="flex items-start gap-4 sm:gap-6 overflow-x-auto pb-3 mb-2">
+                {/* Ikon Kategori Bulat */}
+                <div className="flex items-start gap-4 sm:gap-6 overflow-x-auto pb-3 mb-4">
                   {categories.map((cat) => (
                     <button
                       key={cat.name}
@@ -2704,44 +2705,144 @@ const handleSaveProfile = async (e) => {
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between border-b border-gray-200 mb-4 gap-4">
-                  <div className="flex gap-6 overflow-x-auto">
-                    {['Pilihan teratas', 'Di dekat kampus', 'Mengikuti', 'Terbaru'].map((tab) => (
+                {/* Jika user sedang mencari atau filter kategori aktif -> Tampilkan grid hasil */}
+                {searchQuery.trim() !== '' || selectedCategory !== 'Semua' ? (
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-sm font-bold text-gray-900">
+                        Hasil {selectedCategory !== 'Semua' ? `Kategori ${selectedCategory}` : `Pencarian "${searchQuery}"`}
+                      </h3>
                       <button
-                        key={tab}
-                        onClick={() => setActiveTab(tab)}
-                        className={`pb-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${
-                          activeTab === tab
-                            ? 'border-teal-600 text-teal-700'
-                            : 'border-transparent text-gray-500 hover:text-gray-800'
-                        }`}
+                        onClick={() => {
+                          setSearchQuery('');
+                          setSelectedCategory('Semua');
+                        }}
+                        className="text-xs text-red-600 font-semibold cursor-pointer"
                       >
-                        {tab}
+                        Reset ✕
                       </button>
-                    ))}
+                    </div>
+                    {filteredProducts.length === 0 ? (
+                      <div className="text-center py-12 text-gray-500 text-sm">
+                        Belum ada barang yang cocok.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-3.5 gap-y-6">
+                        {filteredProducts.map((item) => (
+                          <ProductCard
+                            key={item.id}
+                            product={item}
+                            isLiked={likedIds.includes(item.id)}
+                            onToggleLike={toggleLike}
+                            onSelectProduct={handleSelectProductDetail}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  {selectedCategory !== 'Semua' && (
+                ) : (
+                  /* Tampilan Terkurasi Khas Halaman Jelajahi (Carousel Horizontal) */
+                  <div className="space-y-7 pb-6">
+                    {/* Section 1: Baru Diunggah */}
+                    <section>
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-base font-bold text-gray-900">Baru Diunggah</h3>
+                        <button
+                          onClick={() => setActiveNav('Untuk Anda')}
+                          className="text-xs font-semibold text-teal-700 hover:underline cursor-pointer"
+                        >
+                          Lihat Semua ›
+                        </button>
+                      </div>
+                      <div className="flex gap-3.5 overflow-x-auto pb-2 snap-x">
+                        {productList.slice(0, 8).map((item) => (
+                          <div key={`new-${item.id}`} className="min-w-[155px] sm:min-w-[185px] shrink-0 snap-start">
+                            <ProductCard
+                              product={item}
+                              isLiked={likedIds.includes(item.id)}
+                              onToggleLike={toggleLike}
+                              onSelectProduct={handleSelectProductDetail}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+
+                    {/* Section 2: Di Dekat Kampus */}
+                    <section>
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-base font-bold text-gray-900">Di Dekat Kampus</h3>
+                        <span className="text-[11px] text-gray-500">Kampus CWE & Sekitar</span>
+                      </div>
+                      <div className="flex gap-3.5 overflow-x-auto pb-2 snap-x">
+                        {productList
+                          .filter((p) => {
+                            const loc = String(p.location || '').toLowerCase();
+                            return (
+                              loc.includes('citra widya') ||
+                              loc.includes('kampus') ||
+                              loc.includes('perhubungan') ||
+                              loc.includes('blok') ||
+                              loc.includes('asrama')
+                            );
+                          })
+                          .slice(0, 8)
+                          .map((item) => (
+                            <div key={`near-${item.id}`} className="min-w-[155px] sm:min-w-[185px] shrink-0 snap-start">
+                              <ProductCard
+                                product={item}
+                                isLiked={likedIds.includes(item.id)}
+                                onToggleLike={toggleLike}
+                                onSelectProduct={handleSelectProductDetail}
+                              />
+                            </div>
+                          ))}
+                      </div>
+                    </section>
+
+                    {/* Tombol Arahkan ke Katalog Lengkap (Untuk Anda) */}
+                    <div className="pt-2 text-center">
+                      <button
+                        onClick={() => {
+                          setSelectedCategory('Semua');
+                          setActiveNav('Untuk Anda');
+                        }}
+                        className="px-6 py-2.5 rounded-full border border-teal-600 text-teal-700 hover:bg-teal-50 text-xs font-bold transition cursor-pointer"
+                      >
+                        Jelajahi Semua Produk di &quot;Untuk Anda&quot; →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* TAMPILAN 2: UNTUK ANDA */}
+            {activeNav === 'Untuk Anda' && (
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h1 className="text-xl font-bold text-gray-900">Untuk Anda</h1>
+                  <span className="text-xs text-gray-500">{filteredProducts.length} barang</span>
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-4">
+                  {['Semua', ...sellableCategories.map((c) => c.name)].map((chip) => (
                     <button
-                      onClick={() => setSelectedCategory('Semua')}
-                      className="text-xs text-red-600 font-semibold whitespace-nowrap pb-2 cursor-pointer"
+                      key={chip}
+                      onClick={() => setSelectedCategory(chip)}
+                      className={`relative px-4 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer ${
+                        selectedCategory === chip
+                          ? 'border-teal-600 bg-teal-50 text-teal-800 font-bold'
+                          : 'border-gray-300 text-gray-600'
+                      }`}
                     >
-                      Reset ({selectedCategory}) ✕
+                      {chip}
                     </button>
-                  )}
+                  ))}
                 </div>
 
                 {filteredProducts.length === 0 ? (
                   <div className="text-center py-12 text-gray-500 text-sm">
-                    Belum ada barang di kategori <b>{selectedCategory}</b>.{' '}
-                    <button
-                      onClick={() => {
-                        setSearchQuery('');
-                        setSelectedCategory('Semua');
-                      }}
-                      className="text-teal-600 font-semibold underline cursor-pointer"
-                    >
-                      Tampilkan semua
-                    </button>
+                    Belum ada barang di kategori <b>{selectedCategory}</b>.
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-3.5 gap-y-6">
@@ -2756,8 +2857,9 @@ const handleSaveProfile = async (e) => {
                     ))}
                   </div>
                 )}
-              </>
+              </div>
             )}
+
 
             {/* TAMPILAN 2: UNTUK ANDA */}
             {activeNav === 'Untuk Anda' && (
