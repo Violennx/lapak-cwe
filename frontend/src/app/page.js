@@ -2756,7 +2756,7 @@ const handleSaveProfile = async (e) => {
                       </div>
                       <div className="flex gap-3.5 overflow-x-auto pb-2 snap-x">
                         {productList.slice(0, 8).map((item) => (
-                          <div key={`new-${item.id}`} className="min-w-[155px] sm:min-w-[185px] shrink-0 snap-start">
+                          <div key={`new-${item.id}`} className="w-[155px] sm:w-[190px] shrink-0 snap-start overflow-hidden">
                             <ProductCard
                               product={item}
                               isLiked={likedIds.includes(item.id)}
@@ -2788,7 +2788,7 @@ const handleSaveProfile = async (e) => {
                           })
                           .slice(0, 8)
                           .map((item) => (
-                            <div key={`near-${item.id}`} className="min-w-[155px] sm:min-w-[185px] shrink-0 snap-start">
+                            <div key={`near-${item.id}`} className="w-[155px] sm:w-[190px] shrink-0 snap-start overflow-hidden">
                               <ProductCard
                                 product={item}
                                 isLiked={likedIds.includes(item.id)}
@@ -2817,51 +2817,7 @@ const handleSaveProfile = async (e) => {
               </>
             )}
 
-            {/* TAMPILAN 2: UNTUK ANDA */}
-            {activeNav === 'Untuk Anda' && (
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <h1 className="text-xl font-bold text-gray-900">Untuk Anda</h1>
-                  <span className="text-xs text-gray-500">{filteredProducts.length} barang</span>
-                </div>
-                <div className="flex gap-2 overflow-x-auto pb-4">
-                  {['Semua', ...sellableCategories.map((c) => c.name)].map((chip) => (
-                    <button
-                      key={chip}
-                      onClick={() => setSelectedCategory(chip)}
-                      className={`relative px-4 py-1.5 rounded-full text-xs font-medium border whitespace-nowrap cursor-pointer ${
-                        selectedCategory === chip
-                          ? 'border-teal-600 bg-teal-50 text-teal-800 font-bold'
-                          : 'border-gray-300 text-gray-600'
-                      }`}
-                    >
-                      {chip}
-                    </button>
-                  ))}
-                </div>
-
-                {filteredProducts.length === 0 ? (
-                  <div className="text-center py-12 text-gray-500 text-sm">
-                    Belum ada barang di kategori <b>{selectedCategory}</b>.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-3.5 gap-y-6">
-                    {filteredProducts.map((item) => (
-                      <ProductCard
-                        key={item.id}
-                        product={item}
-                        isLiked={likedIds.includes(item.id)}
-                        onToggleLike={toggleLike}
-                        onSelectProduct={handleSelectProductDetail}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-
-            {/* TAMPILAN 2: UNTUK ANDA */}
+                        {/* TAMPILAN 2: UNTUK ANDA */}
             {activeNav === 'Untuk Anda' && (
               <div>
                 <h1 className="text-xl font-bold text-gray-900 mb-3">Untuk Anda</h1>
