@@ -1,13 +1,20 @@
 export const categories = [
-  { name: 'Mengikuti', icon: '⭐', bg: 'bg-amber-100' },
-  { name: 'Buku & Modul', icon: '📚', bg: 'bg-teal-100' },
-  { name: 'Elektronik', icon: '💻', bg: 'bg-blue-100' },
-  { name: 'Fashion', icon: '👕', bg: 'bg-rose-100' },
-  { name: 'Helm & Kendaraan', icon: '🪖', bg: 'bg-orange-100' },
-  { name: 'Kos & Perabot', icon: '🛋️', bg: 'bg-emerald-100' },
+  { name: 'Mengikuti', icon: '⭐', bg: 'bg-emerald-100' },
+  { name: 'Buku & Modul', icon: '📚', bg: 'bg-blue-100' },
+  { name: 'Elektronik', icon: '💻', bg: 'bg-sky-100' },
+  { name: 'Fashion', icon: '👕', bg: 'bg-teal-100' },
+  { name: 'Helm & Kendaraan', icon: '🪖', bg: 'bg-amber-100' },
+  { name: 'Kos & Perabot', icon: '🛋️', bg: 'bg-lime-100' },
   { name: 'Kecantikan', icon: '💄', bg: 'bg-pink-100' },
   { name: 'Jasa & Print', icon: '🖨️', bg: 'bg-purple-100' },
+  { name: 'Hobi & Olahraga', icon: '⚽', bg: 'bg-emerald-100' },
+  { name: 'Makanan & Minuman', icon: '🍔', bg: 'bg-orange-100' },
+  { name: 'Kesehatan', icon: '💊', bg: 'bg-rose-100' },
+  { name: 'Perlengkapan Kuliah', icon: '🎒', bg: 'bg-indigo-100' },
+  { name: 'Mainan & Game', icon: '🎮', bg: 'bg-violet-100' },
+  { name: 'Lainnya', icon: '📦', bg: 'bg-gray-100' },
 ];
+
 
 export const products = [
   {

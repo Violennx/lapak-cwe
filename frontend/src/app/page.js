@@ -1398,9 +1398,17 @@ const handleSaveProfile = async (e) => {
     .filter((item) => {
       const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
       const matchCategory =
-        selectedCategory === 'Semua' ||
-        selectedCategory === 'Mengikuti' ||
-        item.category === selectedCategory;
+              selectedCategory === 'Semua' ||
+              selectedCategory === 'Mengikuti' ||
+              (() => {
+                const catSelected = String(selectedCategory || '').toLowerCase();
+                const catItem = String(item.category || '').toLowerCase();
+                if (catItem === catSelected) return true;
+                if (catItem.includes(catSelected) || catSelected.includes(catItem)) return true;
+                const mainWord = catSelected.split('&')[0].trim();
+                return mainWord ? catItem.includes(mainWord) : false;
+              })();
+
       return matchSearch && matchCategory;
     })
     .sort((a, b) => (activeTab === 'Terbaru' ? b.id - a.id : 0));
