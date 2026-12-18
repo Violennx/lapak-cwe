@@ -221,6 +221,27 @@ function QrisBarcodeCard({ product, amount }) {
 }
 
 export default function Home() {
+  const getSellerTierBadge = (soldCount) => {
+    if (soldCount >= 100) {
+      return {
+        label: '👑 Gold Seller',
+        cls: 'bg-amber-100 text-amber-900 border border-amber-300',
+      };
+    }
+    if (soldCount >= 50) {
+      return {
+        label: '⭐ Star Seller',
+        cls: 'bg-purple-50 text-purple-800 border border-purple-200',
+      };
+    }
+    if (soldCount >= 10) {
+      return {
+        label: '✓ Verified Seller',
+        cls: 'bg-teal-50 text-teal-800 border border-teal-200',
+      };
+    }
+    return null;
+  };
   // Status Login Pengguna
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -1474,6 +1495,9 @@ const handleSaveProfile = async (e) => {
         }))
       )
     : [];
+  const viewedSellerSoldCount = viewedSellerProducts.filter(
+    (item) => String(item.status || '').toLowerCase() === 'terjual'
+  ).length;
   const viewedSellerAvgRating =
     viewedSellerReviews.length > 0
       ? (
@@ -1768,11 +1792,6 @@ const handleSaveProfile = async (e) => {
                     <h2 className="text-lg sm:text-xl font-bold text-gray-900">
                       {selectedSeller}
                     </h2>
-                    {viewedSellerInfo?.verified && (
-                      <span className="inline-flex items-center gap-1 bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-semibold px-2 py-0.5 rounded-full">
-                        ✓ Terverifikasi Kampus
-                      </span>
-                    )}
                   </div>
 
                   {/* Rating & Status Responsif */}
@@ -1783,6 +1802,14 @@ const handleSaveProfile = async (e) => {
                     <span className="text-teal-700 font-semibold">
                       ⚡ {viewedSellerInfo?.responseStatus}
                     </span>
+                    {(() => {
+                      const tier = getSellerTierBadge(viewedSellerSoldCount);
+                      return tier ? (
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${tier.cls}`}>
+                          {tier.label}
+                        </span>
+                      ) : null;
+                    })()}
                   </div>
 
                   {/* Jumlah Pengikut (di bawah Sangat Responsif, di atas Bergabung pada...) */}
@@ -3077,9 +3104,6 @@ const handleSaveProfile = async (e) => {
                                     <h1 className="text-base sm:text-xl font-bold text-gray-900 truncate">
                                       {currentUser.name}
                                     </h1>
-                                    <span className="inline-flex items-center gap-1 bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-semibold px-2 py-0.5 rounded-full">
-                                      ✓ Terverifikasi Kampus
-                                    </span>
                                   </div>
 
                                   <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -3089,6 +3113,14 @@ const handleSaveProfile = async (e) => {
                                     <span className="text-teal-700 font-semibold">
                                       ⚡ Sangat Responsif
                                     </span>
+                                    {(() => {
+                                      const tier = getSellerTierBadge(mySoldCount);
+                                      return tier ? (
+                                        <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${tier.cls}`}>
+                                          {tier.label}
+                                        </span>
+                                      ) : null;
+                                    })()}
                                   </div>
 
                                   <div className="flex items-center gap-1 text-xs pt-0.5">
