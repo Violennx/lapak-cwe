@@ -2132,6 +2132,27 @@ const handleSaveProfile = async (e) => {
             })()}
 
             <div className="px-4 sm:px-5 pt-4 pb-8 space-y-6">
+              {/* Banner & Tombol Moderasi Khusus Admin CS */}
+              {currentUser?.role === 'admin' && (
+                <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-bold text-red-800 flex items-center gap-1.5">
+                      <span>🛡️</span> Panel Moderasi Admin CS
+                    </p>
+                    <p className="text-[11px] text-red-700">
+                      Anda login sebagai Admin CS. Gunakan tombol di samping untuk menghapus produk yang melanggar aturan.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteProductPermanent(selectedProduct)}
+                    className="shrink-0 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer transition"
+                  >
+                    🛡️ Takedown Produk
+                  </button>
+                </div>
+              )}
+
               {/* 1. Rincian Utama Produk */}
               <div className="space-y-4">
                 <div>
