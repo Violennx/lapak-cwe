@@ -14,7 +14,7 @@ export async function POST(request) {
       }
 
       const [existing] = await pool.query(
-        'SELECT id_user, nama, email, no_hp, foto_profil, foto_qris, alamat, status_akun FROM users WHERE email = ?',
+        'SELECT id_user, nama, email, no_hp, foto_profil, foto_qris, alamat, status_akun, role FROM users WHERE email = ?',
         [email]
       );
 
@@ -31,6 +31,7 @@ export async function POST(request) {
 
         userRow = {
           id_user: insertRes.insertId,
+        role: 'user',
           nama: displayName,
           email,
           no_hp: '',
@@ -49,6 +50,7 @@ export async function POST(request) {
       return NextResponse.json({
         user: {
           id_user: userRow.id_user,
+        role: userRow.role || 'user',
           name: userRow.nama,
           email: userRow.email,
           phone: userRow.no_hp || '',
@@ -87,6 +89,7 @@ export async function POST(request) {
       return NextResponse.json({
         message: 'Registrasi berhasil',
         id_user: newUserId,
+        role: 'user',
       });
     }
 
@@ -95,7 +98,7 @@ export async function POST(request) {
       const { email, password } = body;
 
       const [rows] = await pool.query(
-        'SELECT id_user, nama, email, password, no_hp, foto_profil, foto_qris, alamat FROM users WHERE email = ?',
+        'SELECT id_user, nama, email, password, no_hp, foto_profil, foto_qris, alamat, status_akun, role FROM users WHERE email = ?',
         [email]
       );
 
@@ -119,6 +122,7 @@ export async function POST(request) {
       return NextResponse.json({
         user: {
           id_user: dbUser.id_user,
+        role: dbUser.role || 'user',
           name: dbUser.nama,
           email: dbUser.email,
           phone: dbUser.no_hp || '',

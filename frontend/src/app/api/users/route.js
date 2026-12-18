@@ -14,7 +14,7 @@ export async function GET(request) {
     const [rows] = await pool.query(
       `SELECT 
         id_user, nama, email, no_hp, foto_profil, foto_qris, alamat, 
-        status_akun, jumlah_pengikut, status_keaktifan, kecepatan_balasan, tanggal_daftar
+        status_akun, role, jumlah_pengikut, status_keaktifan, kecepatan_balasan, tanggal_daftar
       FROM users 
       WHERE id_user = ? LIMIT 1`,
       [id_user]

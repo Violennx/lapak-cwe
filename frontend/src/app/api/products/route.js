@@ -312,7 +312,13 @@ export async function DELETE(request) {
     if (ownerRows.length === 0) {
       return NextResponse.json({ error: 'Produk tidak ditemukan.' }, { status: 404 });
     }
-    if (Number(ownerRows[0].id_user) !== Number(id_user)) {
+    const [reqUserRows] = await pool.query(
+      'SELECT role FROM users WHERE id_user = ? LIMIT 1',
+      [id_user]
+    );
+    const isAdmin = reqUserRows.length > 0 && reqUserRows[0].role === 'admin';
+
+    if (Number(ownerRows[0].id_user) !== Number(id_user) && !isAdmin) {
       return NextResponse.json(
         { error: 'Anda tidak memiliki izin menghapus produk ini.' },
         { status: 403 }
