@@ -1,11 +1,8 @@
-'use client';
+﻿'use client';
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
+
 
 export default function CsChatWidget({ currentUser }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -106,6 +103,10 @@ export default function CsChatWidget({ currentUser }) {
       if (selectedFile) {
         const ext = selectedFile.name.split('.').pop() || 'jpg';
         const filePath = 'cs-reports/' + Date.now() + '-' + Math.random().toString(36).substring(2, 8) + '.' + ext;
+        const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const sbKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (!sbUrl || !sbKey) throw new Error('Konfigurasi Supabase belum tersedia di server.');
+        const supabase = createClient(sbUrl, sbKey);
         const { error: uploadErr } = await supabase.storage
           .from('product-images')
           .upload(filePath, selectedFile);
@@ -346,3 +347,5 @@ export default function CsChatWidget({ currentUser }) {
     </div>
   );
 }
+
+
