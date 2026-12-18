@@ -1,4 +1,5 @@
 ﻿'use client';
+import CsChatWidget from '@/components/CsChatWidget';
 
 import { useState, useEffect } from 'react';
 import { supabase } from '../utils/supabaseClient';
@@ -4160,6 +4161,7 @@ const handleSaveProfile = async (e) => {
     </div>
   );
 };
+
 
 
 
