@@ -3382,6 +3382,9 @@ const handleSaveProfile = async (e) => {
               </button>
             </div>
           </nav>
+
+      {/* BUBBLE CHAT CUSTOMER SERVICE */}
+      <CsChatWidget currentUser={currentUser} />
         </div>
       )}
 
