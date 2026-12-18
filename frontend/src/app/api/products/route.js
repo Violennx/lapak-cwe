@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import pool from '@/utils/db';
 
@@ -325,8 +326,37 @@ export async function DELETE(request) {
       );
     }
 
+    // 1. Ambil URL foto dari product_images sebelum dihapus agar file fisik di Supabase ikut terhapus
+    const [imgRows] = await pool.query(
+      'SELECT foto FROM product_images WHERE id_barang = ?',
+      [id_barang]
+    ).catch(() => [[]]);
+
+    const filePaths = [];
+    for (const row of imgRows || []) {
+      if (row.foto && row.foto.includes('/product-images/')) {
+        const path = row.foto.split('/product-images/')[1].split('?')[0];
+        if (path) filePaths.push(decodeURIComponent(path));
+      }
+    }
+
+    // 2. Hapus file fisik di Supabase Storage (jika ada)
+    if (filePaths.length > 0 && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+      try {
+        const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, supabaseKey);
+        await sb.storage.from('product-images').remove(filePaths);
+      } catch (sbErr) {
+        console.error('Gagal menghapus file di Supabase Storage:', sbErr);
+      }
+    }
+
+    // 3. Hapus seluruh relasi data produk di database
     await pool.query('DELETE FROM product_analytics WHERE id_barang = ?', [id_barang]).catch(() => {});
     await pool.query('DELETE FROM reviews WHERE id_barang = ?', [id_barang]).catch(() => {});
+    await pool.query('DELETE FROM keranjang WHERE id_barang = ?', [id_barang]).catch(() => {});
+    await pool.query('DELETE FROM favorites WHERE id_barang = ?', [id_barang]).catch(() => {});
+    await pool.query('DELETE FROM offers WHERE id_barang = ?', [id_barang]).catch(() => {});
     await pool
       .query(
         'DELETE FROM chat_messages WHERE id_room IN (SELECT id_room FROM chat_rooms WHERE id_barang = ?)',
@@ -335,10 +365,9 @@ export async function DELETE(request) {
       .catch(() => {});
     await pool.query('DELETE FROM chat_rooms WHERE id_barang = ?', [id_barang]).catch(() => {});
     await pool.query('DELETE FROM product_images WHERE id_barang = ?', [id_barang]).catch(() => {});
-    await pool.query('DELETE FROM products WHERE id_barang = ? AND id_user = ?', [
-      id_barang,
-      id_user,
-    ]);
+
+    // 4. Hapus produk utama (tanpa AND id_user karena izin owner/admin sudah divalidasi di atas)
+    await pool.query('DELETE FROM products WHERE id_barang = ?', [id_barang]);
 
     return NextResponse.json({
       message: 'Produk dan seluruh datanya berhasil dihapus.',
