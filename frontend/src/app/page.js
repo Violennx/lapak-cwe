@@ -392,29 +392,6 @@ export default function Home() {
   const [newReviewTags, setNewReviewTags] = useState([]);
   const [newReviewMediaFile, setNewReviewMediaFile] = useState(null);
   const [newReviewMediaPreview, setNewReviewMediaPreview] = useState('');
-                    <div>
-                      <label className="block text-xs font-bold text-gray-800 mb-1.5">Tag Penilaian (Opsional)</label>
-                      <div className="flex flex-wrap gap-2">
-                        {['Ramah', 'Sesuai Foto', 'Tepat Waktu'].map((tag) => {
-                          const active = newReviewTags.includes(tag);
-                          return (
-                            <button key={tag} type="button" onClick={() => setNewReviewTags((prev) => prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag])} className={`px-3 py-1 rounded-full text-xs font-semibold border cursor-pointer transition ${active ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'}`}>
-                              {tag === 'Ramah' ? '💡 ' : tag === 'Sesuai Foto' ? '🔍 ' : '🤝 '}{tag}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-gray-800 mb-1">Foto / Video Ulasan (Maks 15 MB, Opsional)</label>
-                      <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.type.startsWith('video/') && f.size > 15 * 1024 * 1024) { if (typeof showToast === 'function') showToast('Ukuran video maksimal 15 MB.'); else alert('Ukuran video maksimal 15 MB.'); e.target.value = ''; return; } setNewReviewMediaFile(f); setNewReviewMediaPreview(URL.createObjectURL(f)); }} className="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100" />
-                      {newReviewMediaPreview && (
-                        <div className="mt-2 relative w-28 h-28 rounded-xl overflow-hidden border border-gray-200 bg-black">
-                          {newReviewMediaFile?.type?.startsWith('video/') ? (<video src={newReviewMediaPreview} className="w-full h-full object-cover" muted playsInline controls />) : (<img src={newReviewMediaPreview} alt="Preview ulasan" className="w-full h-full object-cover" />)}
-                          <button type="button" onClick={() => { setNewReviewMediaFile(null); setNewReviewMediaPreview(''); }} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center cursor-pointer">✕</button>
-                        </div>
-                      )}
-                    </div>
   const [isUploadingReviewMedia, setIsUploadingReviewMedia] = useState(false);
 
   // State Draft Upload Produk & Konfirmasi Batal
@@ -540,11 +517,7 @@ export default function Home() {
           const { data: pub } = supabase.storage.from('product-images').getPublicUrl(path);
           uploadedMediaUrl = pub?.publicUrl || null;
         }
-      } catch (err) {
-        console.error('Gagal upload media ulasan:', err);
-      } finally {
-        setIsUploadingReviewMedia(false);
-      }
+      } catch (err) { console.error('Gagal upload media ulasan:', err); } finally { setIsUploadingReviewMedia(false); }
     }
     const res = await fetch('/api/reviews', { cache: 'no-store' });
       const data = await res.json();
@@ -2005,69 +1978,17 @@ const handleSaveProfile = async (e) => {
                         {rev.comment}
                         {Array.isArray(rev.tags) && rev.tags.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 mt-1.5">
-                            {rev.tags.map((t) => (
-                              <span key={t} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
-                                {t === 'Ramah' ? '💡 ' : t === 'Sesuai Foto' ? '🔍 ' : '🤝 '}{t}
-                              </span>
-                            ))}
+                            {rev.tags.map((t) => (<span key={t} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-100">{t === 'Ramah' ? '💡 ' : t === 'Sesuai Foto' ? '🔍 ' : '🤝 '}{t}</span>))}
                           </div>
                         )}
                         {rev.media_url && (
                           <div className="mt-2 w-40 rounded-xl overflow-hidden border border-gray-200 bg-black">
-                            {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(rev.media_url)) ? (
-                              <video src={rev.media_url} controls playsInline className="w-full max-h-40 object-contain" />
-                            ) : (
-                              <img src={rev.media_url} alt="Media ulasan" className="w-full max-h-40 object-cover" />
-                            )}
+                            {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(rev.media_url)) ? (<video src={rev.media_url} controls playsInline className="w-full max-h-40 object-contain" />) : (<img src={rev.media_url} alt="Media ulasan" className="w-full max-h-40 object-cover" />)}
                           </div>
                         )}
                         <div className="flex items-center gap-3 mt-2 text-[11px] text-gray-500">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              if (!currentUser?.id_user) {
-                                if (typeof showToast === 'function') showToast('Silakan masuk untuk menyukai ulasan.');
-                                return;
-                              }
-                              const res = await fetch('/api/reviews', {
-                                method: 'PATCH',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ action: 'like', id_ulasan: rev.id, id_user: currentUser.id_user }),
-                              });
-                              if (res.ok) {
-                                const d = await res.json();
-                                setProductReviews((prev) =>
-                                  prev.map((r) => (r.id === rev.id ? { ...r, isLiked: d.isLiked, likesCount: d.likesCount } : r))
-                                );
-                              }
-                            }}
-                            className={`flex items-center gap-1 font-semibold cursor-pointer ${rev.isLiked ? 'text-teal-700' : 'hover:text-gray-800'}`}
-                          >
-                            👍 {rev.likesCount || 0} Suka
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              if (!currentUser?.id_user) {
-                                if (typeof showToast === 'function') showToast('Silakan masuk untuk melaporkan ulasan.');
-                                return;
-                              }
-                              const alasan = window.prompt('Alasan melaporkan ulasan ini (misal: kata-kata kasar):', 'Mengandung kata-kata kasar');
-                              if (!alasan) return;
-                              const res = await fetch('/api/reviews', {
-                                method: 'PATCH',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ action: 'report', id_ulasan: rev.id, id_user: currentUser.id_user, alasan }),
-                              });
-                              if (res.ok) {
-                                if (typeof showToast === 'function') showToast('Laporan ulasan terkirim ke admin.');
-                                else alert('Laporan ulasan terkirim ke admin.');
-                              }
-                            }}
-                            className="flex items-center gap-1 hover:text-rose-600 cursor-pointer"
-                          >
-                            🚩 Laporkan
-                          </button>
+                          <button type="button" onClick={async () => { if (!currentUser?.id_user) { if (typeof showToast === 'function') showToast('Silakan masuk untuk menyukai ulasan.'); return; } const res = await fetch('/api/reviews', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'like', id_ulasan: rev.id, id_user: currentUser.id_user }) }); if (res.ok) { const d = await res.json(); setProductReviews((prev) => prev.map((r) => (r.id === rev.id ? { ...r, isLiked: d.isLiked, likesCount: d.likesCount } : r))); } }} className={`flex items-center gap-1 font-semibold cursor-pointer ${rev.isLiked ? 'text-teal-700' : 'hover:text-gray-800'}`}>👍 {rev.likesCount || 0} Suka</button>
+                          <button type="button" onClick={async () => { if (!currentUser?.id_user) { if (typeof showToast === 'function') showToast('Silakan masuk untuk melaporkan ulasan.'); return; } const alasan = window.prompt('Alasan melaporkan ulasan ini (misal: kata-kata kasar):', 'Mengandung kata-kata kasar'); if (!alasan) return; const res = await fetch('/api/reviews', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'report', id_ulasan: rev.id, id_user: currentUser.id_user, alasan }) }); if (res.ok) { if (typeof showToast === 'function') showToast('Laporan ulasan terkirim ke admin.'); else alert('Laporan ulasan terkirim ke admin.'); } }} className="flex items-center gap-1 hover:text-rose-600 cursor-pointer">🚩 Laporkan</button>
                         </div>
                       </p>
                     </div>
@@ -2649,6 +2570,29 @@ const handleSaveProfile = async (e) => {
                       />
                     </div>
 
+                    <div>
+                      <label className="block text-xs font-bold text-gray-800 mb-1.5">Tag Penilaian (Opsional)</label>
+                      <div className="flex flex-wrap gap-2">
+                        {['Ramah', 'Sesuai Foto', 'Tepat Waktu'].map((tag) => {
+                          const active = newReviewTags.includes(tag);
+                          return (
+                            <button key={tag} type="button" onClick={() => setNewReviewTags((prev) => prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag])} className={`px-3 py-1 rounded-full text-xs font-semibold border cursor-pointer transition ${active ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'}`}>
+                              {tag === 'Ramah' ? '💡 ' : tag === 'Sesuai Foto' ? '🔍 ' : '🤝 '}{tag}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-800 mb-1">Foto / Video Ulasan (Maks 15 MB, Opsional)</label>
+                      <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.type.startsWith('video/') && f.size > 15 * 1024 * 1024) { if (typeof showToast === 'function') showToast('Ukuran video maksimal 15 MB.'); else alert('Ukuran video maksimal 15 MB.'); e.target.value = ''; return; } setNewReviewMediaFile(f); setNewReviewMediaPreview(URL.createObjectURL(f)); }} className="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100" />
+                      {newReviewMediaPreview && (
+                        <div className="mt-2 relative w-28 h-28 rounded-xl overflow-hidden border border-gray-200 bg-black">
+                          {newReviewMediaFile?.type?.startsWith('video/') ? (<video src={newReviewMediaPreview} className="w-full h-full object-cover" muted playsInline controls />) : (<img src={newReviewMediaPreview} alt="Preview ulasan" className="w-full h-full object-cover" />)}
+                          <button type="button" onClick={() => { setNewReviewMediaFile(null); setNewReviewMediaPreview(''); }} className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center cursor-pointer">✕</button>
+                        </div>
+                      )}
+                    </div>
                     <button
                       type="submit"
                       className="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer"
