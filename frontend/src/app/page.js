@@ -1421,7 +1421,7 @@ const handleSaveProfile = async (e) => {
       const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
       const matchCategory =
               selectedCategory === 'Semua' ||
-              selectedCategory === 'Mengikuti' ||
+              (selectedCategory === 'Mengikuti' && followedSellerIds.includes(p.sellerId)) ||
               (() => {
                 const catSelected = String(selectedCategory || '').toLowerCase();
                 const catItem = String(item.category || '').toLowerCase();
@@ -2739,6 +2739,10 @@ const handleSaveProfile = async (e) => {
                     <button
                       key={cat.name}
                       onClick={() =>
+                        if (cat.name === 'Mengikuti' && !currentUser) {
+                          setSelectedCategory('Semua');
+                          return;
+                        }
                         setSelectedCategory(selectedCategory === cat.name ? 'Semua' : cat.name)
                       }
                       className="flex flex-col items-center gap-1.5 min-w-[74px] shrink-0 cursor-pointer"
