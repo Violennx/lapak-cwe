@@ -2636,9 +2636,75 @@ const handleSaveProfile = async (e) => {
                           </div>
                         </div>
 
-                        <p className="text-xs sm:text-sm text-gray-700 leading-relaxed pl-10">
-                          {rev.comment}
-                        </p>
+                        <div className="pl-10 space-y-2">
+                          <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                            {rev.comment}
+                          </p>
+                          {Array.isArray(rev.tags) && rev.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {rev.tags.map((t) => (
+                                <span key={t} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
+                                  {t === 'Ramah' ? '💡 ' : t === 'Sesuai Foto' ? '🔍 ' : '🤝 '}{t}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {rev.media_url && (
+                            <div className="w-44 rounded-xl overflow-hidden border border-gray-200 bg-black">
+                              {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(rev.media_url)) ? (
+                                <video src={rev.media_url} controls playsInline className="w-full max-h-44 object-contain" />
+                              ) : (
+                                <img src={rev.media_url} alt="Media ulasan" className="w-full max-h-44 object-cover" />
+                              )}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-3 pt-0.5 text-[11px] text-gray-500">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!currentUser?.id_user) {
+                                  if (typeof showToast === 'function') showToast('Silakan masuk untuk menyukai ulasan.');
+                                  return;
+                                }
+                                const res = await fetch('/api/reviews', {
+                                  method: 'PATCH',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ action: 'like', id_ulasan: rev.id, id_user: currentUser.id_user }),
+                                });
+                                if (res.ok) {
+                                  const d = await res.json();
+                                  setProductReviews((prev) => prev.map((r) => (r.id === rev.id ? { ...r, isLiked: d.isLiked, likesCount: d.likesCount } : r)));
+                                }
+                              }}
+                              className={`flex items-center gap-1 font-semibold cursor-pointer ${rev.isLiked ? 'text-teal-700' : 'hover:text-gray-800'}`}
+                            >
+                              👍 {rev.likesCount || 0} Suka
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!currentUser?.id_user) {
+                                  if (typeof showToast === 'function') showToast('Silakan masuk untuk melaporkan ulasan.');
+                                  return;
+                                }
+                                const alasan = window.prompt('Alasan melaporkan ulasan ini (misal: kata-kata kasar):', 'Mengandung kata-kata kasar');
+                                if (!alasan) return;
+                                const res = await fetch('/api/reviews', {
+                                  method: 'PATCH',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ action: 'report', id_ulasan: rev.id, id_user: currentUser.id_user, alasan }),
+                                });
+                                if (res.ok) {
+                                  if (typeof showToast === 'function') showToast('Laporan ulasan terkirim ke admin.');
+                                  else alert('Laporan ulasan terkirim ke admin.');
+                                }
+                              }}
+                              className="flex items-center gap-1 hover:text-rose-600 cursor-pointer"
+                            >
+                              🚩 Laporkan
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
