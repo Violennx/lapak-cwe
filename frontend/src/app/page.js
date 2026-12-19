@@ -387,6 +387,8 @@ export default function Home() {
   const [sellerPageTab, setSellerPageTab] = useState('produk');
   const [productReviews, setProductReviews] = useState(initialReviewsByProduct);
   const [isReviewFormOpen, setIsReviewFormOpen] = useState(false);
+  const [reviewReports, setReviewReports] = useState([]);
+  const [isLoadingReports, setIsLoadingReports] = useState(false);
   const [newReviewRating, setNewReviewRating] = useState(5);
   const [newReviewComment, setNewReviewComment] = useState('');
   const [newReviewTags, setNewReviewTags] = useState([]);
@@ -504,6 +506,20 @@ export default function Home() {
     }
   };
 
+  const fetchReviewReports = async () => {
+    try {
+      setIsLoadingReports(true);
+      const res = await fetch('/api/reviews?mode=reports', { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.reports)) {
+        setReviewReports(data.reports);
+      }
+    } catch (err) {
+      console.error('Gagal mengambil laporan ulasan:', err);
+    } finally {
+      setIsLoadingReports(false);
+    }
+  };
   const fetchReviewsFromDB = async () => {
     try {
     const res = await fetch('/api/reviews', { cache: 'no-store' });
@@ -2225,6 +2241,55 @@ const handleSaveProfile = async (e) => {
                   >
                     🛡️ Takedown Produk
                   </button>
+                </div>
+                <div className="bg-white border border-rose-200 rounded-xl p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-gray-900">🚩 Laporan Ulasan (Admin)</p>
+                    <button
+                      type="button"
+                      onClick={fetchReviewReports}
+                      className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                    >
+                      {isLoadingReports ? 'Memuat...' : 'Muat Laporan'}
+                    </button>
+                  </div>
+                  {reviewReports.length === 0 ? (
+                    <p className="text-[11px] text-gray-500">Belum ada laporan ulasan dimuat. Klik "Muat Laporan" untuk memeriksa.</p>
+                  ) : (
+                    <div className="divide-y divide-gray-100">
+                      {reviewReports.map((rep) => (
+                        <div key={rep.id_report || `${rep.id_ulasan}-${rep.id_user}`} className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                          <div className="space-y-0.5">
+                            <p className="font-semibold text-gray-900">Ulasan #{rep.id_ulasan} • Status: {rep.status || 'pending'}</p>
+                            <p className="text-gray-600">Alasan: {rep.alasan || '-'}</p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const res = await fetch(`/api/reviews?id_ulasan=${rep.id_ulasan}`, { method: 'DELETE' });
+                                if (res.ok) {
+                                  setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(rep.id_ulasan)));
+                                  if (typeof fetchReviewsFromDB === 'function') fetchReviewsFromDB();
+                                  if (typeof showToast === 'function') showToast('Ulasan & laporannya berhasil dihapus.');
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+                            >
+                              Hapus Ulasan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setReviewReports((prev) => prev.filter((x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan)))}
+                              className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold cursor-pointer"
+                            >
+                              Sembunyikan
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
