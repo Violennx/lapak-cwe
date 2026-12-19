@@ -69,11 +69,17 @@ export default function SellProductFlow({
   const [agreedRules, setAgreedRules] = useState(isEditMode);
 
   // State foto (maksimal 3 slot)
-  const [photoSlots, setPhotoSlots] = useState(() =>
-    isEditMode && editProduct?.image
-      ? [{ file: null, previewUrl: editProduct.image }, null, null]
-      : [null, null, null]
-  );
+  const [photoSlots, setPhotoSlots] = useState(() => {
+    if (!isEditMode) return [null, null, null];
+    const imgs = Array.isArray(editProduct?.images) && editProduct.images.length > 0
+      ? editProduct.images
+      : editProduct?.image
+      ? [editProduct.image]
+      : [];
+    return [0, 1, 2].map((i) =>
+      imgs[i] ? { file: null, previewUrl: imgs[i] } : null
+    );
+  });
 
   // State form rincian produk
   const [selectedCategory, setSelectedCategory] = useState(() => {
