@@ -109,29 +109,7 @@ export const products = [
   },
 ];
 
-export const updates = [
-  {
-    id: 1,
-    user: 'Lapak CWE',
-    text: 'Saat toko lain tidur, lapak kamu mulai beraksi. Yuk pajang barang jualanmu sekarang!',
-    time: 'Baru saja',
-    isPromo: true,
-  },
-  {
-    id: 2,
-    user: 'saputra888',
-    text: 'sedang menunggu Anda membalas pesan tentang Kalkulator Scientific.',
-    time: '3 hari yang lalu',
-    isPromo: false,
-  },
-  {
-    id: 3,
-    user: 'james.bp dan 5 lainnya',
-    text: 'menyukai Helm Half Face KYT Bekas Mulus milikmu.',
-    time: '5 hari yang lalu',
-    isPromo: false,
-  },
-];
+export const updates = [];
 
 export const safetyRules = [
   {

@@ -407,7 +407,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [notifFilter, setNotifFilter] = useState('Semua');
   const [searchQuery, setSearchQuery] = useState('');
-  const [likedIds, setLikedIds] = useState([1]);
+  const [likedIds, setLikedIds] = useState([]);
 
   // State Khusus Tab Profil
   const [profileSearch, setProfileSearch] = useState('');
