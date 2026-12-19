@@ -516,6 +516,7 @@ export default function Home() {
           if (!grouped[prodId]) grouped[prodId] = [];
           grouped[prodId].push({
             id: `db-rev-${r.id}`,
+            id_user: r.id_user ?? r.user_id ?? null,
             user: r.reviewerName || 'Mahasiswa CWE',
             time: r.date || 'Baru saja',
             rating: Number(r.rating || 5),
@@ -804,6 +805,14 @@ export default function Home() {
   const handleSubmitProductReview = async (e) => {
       e.preventDefault();
       if (!selectedProduct || !newReviewComment.trim()) return;
+      const alreadyReviewed = (currentProductReviews[selectedProduct.id] || currentProductReviews || []).some(
+        (r) => (currentUser?.id_user && Number(r.id_user) === Number(currentUser.id_user)) || (currentUser?.name && r.user === currentUser.name)
+      );
+      if (alreadyReviewed) {
+        if (typeof showToast === 'function') showToast('Anda sudah memberikan ulasan untuk produk ini.');
+        setIsReviewFormOpen(false);
+        return;
+      }
 
       if (!currentUser?.id_user) {
         setIsAuthOpen(true);
@@ -848,6 +857,7 @@ export default function Home() {
       const reviewerName = currentUser ? currentUser.name : 'mahasiswa_cwe';
       const createdReview = {
         id: Date.now(),
+        id_user: currentUser?.id_user ?? null,
         user: reviewerName,
         rating: newReviewRating,
         comment: newReviewComment.trim(),
@@ -2478,10 +2488,10 @@ const handleSaveProfile = async (e) => {
                     Number(currentUser.id_user) === Number(selectedProduct.buyerId) && (
                       <button
                         type="button"
-                        onClick={() => { if (currentUser?.id_user && currentProductReviews.some((r) => Number(r.id_user) === Number(currentUser.id_user))) { if (typeof showToast === 'function') showToast('Anda sudah memberikan ulasan untuk produk ini.'); return; } setIsReviewFormOpen((prev) => !prev); }}
+                        onClick={() => { if (currentUser && currentProductReviews.some((r) => (currentUser.id_user && Number(r.id_user) === Number(currentUser.id_user)) || (currentUser.name && r.user === currentUser.name))) { if (typeof showToast === 'function') showToast('Anda sudah memberikan ulasan untuk produk ini.'); return; } setIsReviewFormOpen((prev) => !prev); }}
                         className="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-3 py-1.5 rounded-lg cursor-pointer"
                       >
-                        {currentUser?.id_user && currentProductReviews.some((r) => Number(r.id_user) === Number(currentUser.id_user)) ? '✓ Sudah Diulas' : isReviewFormOpen ? 'Tutup Form' : '+ Tulis Ulasan'}
+                        {currentUser && currentProductReviews.some((r) => (currentUser.id_user && Number(r.id_user) === Number(currentUser.id_user)) || (currentUser.name && r.user === currentUser.name)) ? '✓ Sudah Diulas' : isReviewFormOpen ? 'Tutup Form' : '+ Tulis Ulasan'}
                       </button>
                     )}
                 </div>
