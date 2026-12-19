@@ -519,6 +519,11 @@ export default function Home() {
             user: r.reviewerName || 'Mahasiswa CWE',
             time: r.date || 'Baru saja',
             rating: Number(r.rating || 5),
+            comment: r.komentar || r.comment || '',
+            media_url: r.media_url || r.foto_url || null,
+            tags: Array.isArray(r.tags) ? r.tags : (typeof r.tags === 'string' && r.tags.trim() ? JSON.parse(r.tags) : []),
+            likesCount: Number(r.likes_count ?? r.likesCount ?? 0),
+            isLiked: Boolean(r.is_liked ?? r.isLiked ?? false),
             comment: r.comment || '',
           });
         });
