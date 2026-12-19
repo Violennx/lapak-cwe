@@ -2738,13 +2738,13 @@ const handleSaveProfile = async (e) => {
                   {categories.map((cat) => (
                     <button
                       key={cat.name}
-                      onClick={() =>
-                        if (cat.name === 'Mengikuti' && !currentUser) {
-                          setSelectedCategory('Semua');
-                          return;
-                        }
-                        setSelectedCategory(selectedCategory === cat.name ? 'Semua' : cat.name)
-                      }
+                      onClick={() => {
+                          if (cat.name === 'Mengikuti' && !currentUser) {
+                            setSelectedCategory('Semua');
+                            return;
+                          }
+                          setSelectedCategory(selectedCategory === cat.name ? 'Semua' : cat.name);
+                        }}
                       className="flex flex-col items-center gap-1.5 min-w-[74px] shrink-0 cursor-pointer"
                     >
                       <div
