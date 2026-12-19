@@ -2103,11 +2103,20 @@ const handleSaveProfile = async (e) => {
               return (
                 <div className="w-full bg-gray-50 border-b border-gray-100">
                   <div className="w-full h-[320px] sm:h-[420px] flex items-center justify-center p-2 sm:p-4">
-                    <img
-                      src={gallery[safeIdx]}
-                      alt={selectedProduct.name}
-                      className="max-w-full max-h-full object-contain rounded-lg"
-                    />
+                    {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(gallery[safeIdx] || '')) ? (
+                      <video
+                        src={gallery[safeIdx]}
+                        controls
+                        playsInline
+                        className="max-w-full max-h-full rounded-lg bg-black"
+                      />
+                    ) : (
+                      <img
+                        src={gallery[safeIdx]}
+                        alt={selectedProduct.name}
+                        className="max-w-full max-h-full object-contain rounded-lg"
+                      />
+                    )}
                   </div>
                   {gallery.length > 1 && (
                     <div className="flex items-center justify-center gap-2 px-4 pb-3">
@@ -2120,11 +2129,25 @@ const handleSaveProfile = async (e) => {
                             idx === safeIdx ? 'border-teal-600 shadow-xs' : 'border-gray-200 opacity-70 hover:opacity-100'
                           }`}
                         >
-                          <img
-                            src={imgUrl}
-                            alt={`Foto ${idx + 1}`}
-                            className="w-full h-full object-contain"
-                          />
+                          {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(imgUrl || '')) ? (
+                            <div className="relative w-full h-full bg-black rounded-lg overflow-hidden flex items-center justify-center">
+                              <video
+                                src={imgUrl}
+                                className="w-full h-full object-cover opacity-80"
+                                muted
+                                playsInline
+                              />
+                              <span className="absolute inset-0 flex items-center justify-center text-white text-xs bg-black/30">
+                                ▶
+                              </span>
+                            </div>
+                          ) : (
+                            <img
+                              src={imgUrl}
+                              alt={`Foto ${idx + 1}`}
+                              className="w-full h-full object-contain"
+                            />
+                          )}
                         </button>
                       ))}
                     </div>

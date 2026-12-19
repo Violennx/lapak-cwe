@@ -367,9 +367,26 @@ export default function SellProductFlow({
         )
       : 50000;
 
+  const isVideoSlot = (slot) => {
+    if (!slot) return false;
+    if (slot.file && slot.file.type && slot.file.type.startsWith('video/')) return true;
+    return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(slot.previewUrl || ''));
+  };
+
   const handleSlotFileChange = (index, e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const isVideo = file.type && file.type.startsWith('video/');
+    const MAX_VIDEO_BYTES = 15 * 1024 * 1024; // 15 MB
+    if (isVideo && file.size > MAX_VIDEO_BYTES) {
+      if (typeof showToast === 'function') {
+        showToast('Ukuran video maksimal 15 MB.');
+      } else {
+        alert('Ukuran video maksimal 15 MB.');
+      }
+      e.target.value = '';
+      return;
+    }
     const previewUrl = URL.createObjectURL(file);
     setPhotoSlots((prev) => {
       const updated = [...prev];
@@ -1104,11 +1121,25 @@ export default function SellProductFlow({
               >
                 {slot ? (
                   <>
-                    <img
-                      src={slot.previewUrl}
-                      alt={`Foto ${idx + 1}`}
-                      className="w-full h-full object-cover"
-                    />
+                    {isVideoSlot(slot) ? (
+                      <div className="relative w-full h-full bg-black">
+                        <video
+                          src={slot.previewUrl}
+                          className="w-full h-full object-cover"
+                          muted
+                          playsInline
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white text-lg">
+                          ▶
+                        </span>
+                      </div>
+                    ) : (
+                      <img
+                        src={slot.previewUrl}
+                        alt={`Foto ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => handleRemoveSlot(idx)}
@@ -1130,7 +1161,7 @@ export default function SellProductFlow({
                     </div>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/*,video/mp4,video/webm,video/quicktime"
                       onChange={(e) => handleSlotFileChange(idx, e)}
                       className="hidden"
                     />
