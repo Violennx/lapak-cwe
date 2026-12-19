@@ -2245,16 +2245,6 @@ const handleSaveProfile = async (e) => {
                 </div>
 
                   <div className="bg-white border border-rose-200 rounded-xl p-3.5 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-gray-900">🚩 Laporan Ulasan (Admin)</p>
-                      <button
-                        type="button"
-                        onClick={fetchReviewReports}
-                        className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
-                      >
-                        {isLoadingReports ? 'Memuat...' : 'Muat Laporan'}
-                      </button>
-                    </div>
                     {reviewReports.length === 0 ? (
                       <p className="text-[11px] text-gray-500">Belum ada laporan ulasan dimuat. Klik "Muat Laporan" untuk memeriksa.</p>
                     ) : (
@@ -3624,7 +3614,7 @@ const handleSaveProfile = async (e) => {
           </nav>
 
       {/* BUBBLE CHAT CUSTOMER SERVICE */}
-      <CsChatWidget currentUser={currentUser} />
+      <CsChatWidget currentUser={currentUser} onReviewsChanged={fetchReviewsFromDB} onShowToast={showToast} />
         </div>
       )}
 

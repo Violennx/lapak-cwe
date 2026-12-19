@@ -6,6 +6,21 @@ import { createClient } from '@supabase/supabase-js';
 
 export default function CsChatWidget({ currentUser }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('chat');
+  const [reviewReports, setReviewReports] = useState([]);
+  const [isLoadingReports, setIsLoadingReports] = useState(false);
+  const fetchReviewReports = async () => {
+    try {
+      setIsLoadingReports(true);
+      const res = await fetch('/api/reviews?mode=reports', { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.reports)) setReviewReports(data.reports);
+    } catch (err) {
+      console.error('Gagal memuat laporan ulasan:', err);
+    } finally {
+      setIsLoadingReports(false);
+    }
+  };
   const [messages, setMessages] = useState([]);
   const [conversations, setConversations] = useState([]);
   const [selectedUserId, setSelectedUserId] = useState(null);
@@ -45,6 +60,7 @@ export default function CsChatWidget({ currentUser }) {
     } catch {}
   };
 
+  useEffect(() => { if (activeTab === 'review') fetchReviewReports(); }, [activeTab]);
   useEffect(() => {
     if (!currentUser?.id_user) return;
     fetchData();
@@ -177,6 +193,43 @@ export default function CsChatWidget({ currentUser }) {
                   {isAdmin ? 'Panel Admin CS' : 'Laporkan kendala atau produk terlarang'}
                 </p>
               </div>
+          <div className="flex gap-1.5 px-3 py-2 bg-gray-50 border-b border-gray-200 text-xs font-semibold">
+            <button type="button" onClick={() => setActiveTab('chat')} className={`px-3 py-1 rounded-lg cursor-pointer ${activeTab === 'chat' ? 'bg-teal-600 text-white' : 'bg-white text-gray-700 border border-gray-200'}`}>Chat CS</button>
+            <button type="button" onClick={() => setActiveTab('review')} className={`px-3 py-1 rounded-lg cursor-pointer ${activeTab === 'review' ? 'bg-rose-600 text-white' : 'bg-white text-gray-700 border border-gray-200'}`}>Review</button>
+          </div>
+{activeTab === 'review' ? (
+  <div className="p-3 space-y-2.5 max-h-80 overflow-y-auto text-xs">
+    <div className="flex items-center justify-between gap-2">
+      <span className="font-bold text-gray-900">🚩 Laporan Ulasan</span>
+      <button type="button" onClick={fetchReviewReports} className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold cursor-pointer">
+        {isLoadingReports ? 'Memuat...' : 'Muat Ulang'}
+      </button>
+    </div>
+    {reviewReports.length === 0 ? (
+      <p className="text-[11px] text-gray-500 py-4 text-center">Belum ada laporan ulasan.</p>
+    ) : (
+      <div className="divide-y divide-gray-100">
+        {reviewReports.map((rep) => (
+          <div key={rep.id_report || `${rep.id_ulasan}-${rep.id_user}`} className="py-2 space-y-1.5">
+            <p className="font-semibold text-gray-900">Ulasan #{rep.id_ulasan} • {rep.status || 'pending'}</p>
+            <p className="text-gray-600">Alasan: {rep.alasan || '-'}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={async () => {
+                const res = await fetch(`/api/reviews?id_ulasan=${rep.id_ulasan}`, { method: 'DELETE' });
+                if (res.ok) {
+                  setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(rep.id_ulasan)));
+                  if (typeof onReviewsChanged === 'function') onReviewsChanged();
+                  if (typeof onShowToast === 'function') onShowToast('Ulasan & laporannya dihapus.');
+                }
+              }} className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-semibold cursor-pointer">Hapus Ulasan</button>
+              <button type="button" onClick={() => setReviewReports((prev) => prev.filter((x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan)))} className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 font-semibold cursor-pointer">Sembunyikan</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+) : (
             </div>
             <button
               type="button"
@@ -344,7 +397,8 @@ export default function CsChatWidget({ currentUser }) {
           </span>
         )}
       </button>
-    </div>
+    
+  )}</div>
   );
 }
 
