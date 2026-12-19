@@ -1421,7 +1421,7 @@ const handleSaveProfile = async (e) => {
       const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
       const matchCategory =
               selectedCategory === 'Semua' ||
-              (selectedCategory === 'Mengikuti' && followedSellerIds.includes(p.sellerId)) ||
+              (selectedCategory === 'Mengikuti' && false) ||
               (() => {
                 const catSelected = String(selectedCategory || '').toLowerCase();
                 const catItem = String(item.category || '').toLowerCase();
@@ -2740,6 +2740,11 @@ const handleSaveProfile = async (e) => {
                       key={cat.name}
                       onClick={() => {
                           if (cat.name === 'Mengikuti' && !currentUser) {
+                            if (typeof showToast === 'function') {
+                              showToast('Silakan masuk (login) terlebih dahulu untuk melihat produk dari penjual yang diikuti.');
+                            } else {
+                              alert('Silakan masuk (login) terlebih dahulu untuk melihat produk dari penjual yang diikuti.');
+                            }
                             setSelectedCategory('Semua');
                             return;
                           }
