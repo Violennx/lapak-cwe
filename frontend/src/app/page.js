@@ -1421,7 +1421,7 @@ const handleSaveProfile = async (e) => {
       const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
       const matchCategory =
               selectedCategory === 'Semua' ||
-              (selectedCategory === 'Mengikuti' && Array.isArray(followedSellers) && followedSellers.includes(p.store)) ||
+              (selectedCategory === 'Mengikuti' && Array.isArray(followedSellers) && followedSellers.includes(item.store)) ||
               (() => {
                 const catSelected = String(selectedCategory || '').toLowerCase();
                 const catItem = String(item.category || '').toLowerCase();
@@ -4171,6 +4171,7 @@ const handleSaveProfile = async (e) => {
     </div>
   );
 };
+
 
 
 
