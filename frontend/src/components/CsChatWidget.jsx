@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 function formatTimeLabel(raw) {
   if (!raw) return '';
@@ -28,6 +28,8 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
 
   const [reviewReports, setReviewReports] = useState([]);
   const [isLoadingReports, setIsLoadingReports] = useState(false);
+
+  const bottomRef = useRef(null);
 
   const isAdmin = currentUser?.role === 'admin';
   const myUserId = currentUser?.id_user ?? currentUser?.id ?? null;
@@ -107,6 +109,12 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     }
   }, [isAdmin]);
 
+  useEffect(() => {
+    if (isOpen && activeTab === 'customer' && (!isAdmin || adminView === 'room')) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, isOpen, activeTab, isAdmin, adminView]);
+
   const handleOpenCustomerRoom = async (userId) => {
     setSelectedUserId(userId);
     setAdminView('room');
@@ -170,21 +178,21 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
   return (
     <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2.5">
       {isOpen && (
-        <div className="w-80 sm:w-96 bg-white border border-gray-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[520px]">
+        <div className="w-[340px] sm:w-[380px] h-[470px] bg-white border border-gray-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
           {/* Header */}
           <div className="px-4 py-3 bg-teal-600 text-white flex items-center justify-between shrink-0">
-            <div>
-              <p className="text-sm font-bold leading-tight">
+            <div className="min-w-0">
+              <p className="text-sm font-bold leading-tight truncate">
                 {isAdmin ? 'Kotak Masuk Laporan CS' : 'Bantuan & Chat Admin CS'}
               </p>
-              <p className="text-[11px] text-teal-100">
+              <p className="text-[11px] text-teal-100 truncate">
                 {isAdmin ? 'Balas laporan pelanggan & moderasi' : 'Lapak CWE Support'}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer"
+              className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer shrink-0"
               aria-label="Tutup panel CS"
             >
               ✕
@@ -224,20 +232,20 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
 
           {/* Konten */}
           {isAdmin && activeTab === 'review' ? (
-            <div className="p-3 space-y-2.5 overflow-y-auto text-xs bg-white flex-1">
-              <div className="flex items-center justify-between gap-2">
+            <div className="p-3 space-y-2.5 overflow-y-auto text-xs bg-white flex-1 min-h-0">
+              <div className="flex items-center justify-between gap-2 pb-1 border-b border-gray-100">
                 <span className="font-bold text-gray-900">🚩 Laporan Ulasan</span>
                 <button
                   type="button"
                   onClick={fetchReviewReports}
-                  className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold cursor-pointer shrink-0"
                 >
                   {isLoadingReports ? 'Memuat...' : 'Muat Ulang'}
                 </button>
               </div>
 
               {reviewReports.length === 0 ? (
-                <p className="text-[11px] text-gray-500 py-8 text-center">Belum ada laporan ulasan.</p>
+                <p className="text-[11px] text-gray-500 py-10 text-center">Belum ada laporan ulasan.</p>
               ) : (
                 <div className="divide-y divide-gray-100">
                   {reviewReports.map((rep) => (
@@ -248,7 +256,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                       <p className="font-semibold text-gray-900">
                         Ulasan #{rep.id_ulasan} • {rep.status || 'pending'}
                       </p>
-                      <p className="text-gray-600">Alasan: {rep.alasan || '-'}</p>
+                      <p className="text-gray-600 break-words">Alasan: {rep.alasan || '-'}</p>
                       <div className="flex gap-2">
                         <button
                           type="button"
@@ -277,15 +285,15 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
               )}
             </div>
           ) : isAdmin && adminView === 'list' ? (
-            <div className="divide-y divide-gray-100 overflow-y-auto flex-1 bg-white">
+            <div className="divide-y divide-gray-100 overflow-y-auto flex-1 min-h-0 bg-white">
               {!myUserId ? (
-                <p className="text-xs text-gray-500 py-8 text-center px-4">
+                <p className="text-xs text-gray-500 py-10 text-center px-4">
                   Silakan masuk sebagai Admin CS.
                 </p>
               ) : isLoadingChat && conversations.length === 0 ? (
-                <p className="text-xs text-gray-500 py-8 text-center">Memuat daftar pelanggan...</p>
+                <p className="text-xs text-gray-500 py-10 text-center">Memuat daftar pelanggan...</p>
               ) : conversations.length === 0 ? (
-                <p className="text-xs text-gray-500 py-8 text-center px-4">
+                <p className="text-xs text-gray-500 py-10 text-center px-4">
                   Belum ada pelanggan yang melapor.
                 </p>
               ) : (
@@ -298,7 +306,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                       key={c.id_user}
                       type="button"
                       onClick={() => handleOpenCustomerRoom(c.id_user)}
-                      className="w-full px-3.5 py-3 flex items-center gap-3 text-left hover:bg-gray-50 cursor-pointer transition"
+                      className="w-full h-16 px-3.5 flex items-center gap-3 text-left hover:bg-gray-50 cursor-pointer transition"
                     >
                       <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 font-bold text-xs flex items-center justify-center shrink-0">
                         {initial}
@@ -306,7 +314,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-bold text-gray-900 truncate">{name}</p>
-                          <span className="text-[10px] text-gray-400 shrink-0">
+                          <span className="text-[10px] text-gray-400 shrink-0 whitespace-nowrap">
                             {formatTimeLabel(c.last_time)}
                           </span>
                         </div>
@@ -315,7 +323,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                         </p>
                       </div>
                       {unread > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-bold shrink-0">
+                        <span className="min-w-5 h-5 px-1.5 rounded-full bg-teal-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                           {unread}
                         </span>
                       )}
@@ -327,30 +335,30 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
           ) : showRoom ? (
             <>
               {isAdmin && (
-                <div className="px-3 py-2 border-b border-gray-200 bg-gray-50 flex items-center justify-between gap-2 shrink-0">
+                <div className="h-10 px-3 border-b border-gray-200 bg-gray-50 flex items-center justify-between gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setAdminView('list')}
-                    className="text-xs font-semibold text-teal-700 hover:text-teal-900 cursor-pointer"
+                    className="text-xs font-semibold text-teal-700 hover:text-teal-900 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     ← Kembali
                   </button>
                   <span className="text-xs font-bold text-gray-900 truncate">
                     {selectedConversation?.nama || `Pelanggan #${selectedUserId}`}
                   </span>
-                  <span className="w-10" />
+                  <span className="w-12 shrink-0" />
                 </div>
               )}
 
-              <div className="p-3 space-y-2 overflow-y-auto text-xs bg-gray-50/60 flex-1">
+              <div className="p-3 space-y-2.5 overflow-y-auto text-xs bg-gray-50/70 flex-1 min-h-0">
                 {!myUserId ? (
-                  <p className="text-[11px] text-gray-500 py-8 text-center">
+                  <p className="text-[11px] text-gray-500 py-10 text-center">
                     Silakan masuk terlebih dahulu untuk chat dengan Admin CS.
                   </p>
                 ) : isLoadingChat ? (
-                  <p className="text-[11px] text-gray-500 py-8 text-center">Memuat percakapan...</p>
+                  <p className="text-[11px] text-gray-500 py-10 text-center">Memuat percakapan...</p>
                 ) : messages.length === 0 ? (
-                  <p className="text-[11px] text-gray-500 py-8 text-center">
+                  <p className="text-[11px] text-gray-500 py-10 text-center">
                     Belum ada pesan. Kirim pesan ke Admin CS di bawah.
                   </p>
                 ) : (
@@ -360,17 +368,26 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                     return (
                       <div
                         key={m.id_cs_msg ?? m.id ?? idx}
-                        className={`rounded-2xl px-3 py-2 max-w-[82%] shadow-xs ${
+                        className={`rounded-2xl px-3 py-2 max-w-[78%] min-w-[116px] shadow-xs ${
                           isMine
                             ? 'ml-auto bg-teal-600 text-white'
                             : 'bg-white border border-gray-200 text-gray-800'
                         }`}
                       >
-                        <p className="whitespace-pre-wrap break-words">
-                          {bodyText || (m.gambar_url ? '[Lampiran gambar]' : '')}
-                        </p>
+                        {m.gambar_url && (
+                          <img
+                            src={m.gambar_url}
+                            alt="Lampiran laporan"
+                            className="w-full max-h-36 object-cover rounded-lg mb-1.5"
+                          />
+                        )}
+                        {bodyText && (
+                          <p className="whitespace-pre-wrap break-words leading-relaxed">
+                            {bodyText}
+                          </p>
+                        )}
                         <p
-                          className={`text-[10px] mt-1 ${
+                          className={`text-[10px] mt-1 whitespace-nowrap ${
                             isMine ? 'text-teal-100' : 'text-gray-400'
                           }`}
                         >
@@ -380,11 +397,12 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                     );
                   })
                 )}
+                <div ref={bottomRef} />
               </div>
 
               <form
                 onSubmit={handleSend}
-                className="p-2.5 border-t border-gray-200 flex gap-2 bg-white shrink-0"
+                className="p-2.5 border-t border-gray-200 flex items-center gap-2 bg-white shrink-0"
               >
                 <input
                   type="text"
@@ -392,12 +410,12 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={isAdmin ? 'Balas laporan pelanggan...' : 'Tulis pesan ke Admin CS...'}
                   disabled={!myUserId || (isAdmin && !selectedUserId)}
-                  className="flex-1 text-xs px-3 py-2 rounded-xl border border-gray-300 bg-white focus:outline-none focus:border-teal-500 disabled:bg-gray-100"
+                  className="flex-1 min-w-0 h-9 text-xs px-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:border-teal-500 disabled:bg-gray-100"
                 />
                 <button
                   type="submit"
                   disabled={!myUserId || isSending || (isAdmin && !selectedUserId)}
-                  className="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                  className="h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   {isSending ? '...' : 'Kirim'}
                 </button>
@@ -410,7 +428,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="w-12 h-12 rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-lg flex items-center justify-center text-lg font-bold cursor-pointer transition"
+        className="w-12 h-12 rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-lg flex items-center justify-center text-lg font-bold cursor-pointer transition shrink-0"
         aria-label="Buka panel CS"
       >
         {isOpen ? '✕' : '🎧'}
