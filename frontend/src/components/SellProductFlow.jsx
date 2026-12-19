@@ -26,13 +26,19 @@ const CONDITION_OPTIONS = [
 ];
 
 const CATEGORY_OPTIONS = [
-  { main: 'Buku & Alat Tulis', sub: 'Buku Pelajaran & Modul' },
-  { main: 'Elektronik & Gadget', sub: 'Laptop, Aksesoris & Komponen' },
-  { main: 'Fashion & Aksesoris', sub: 'Pakaian, Tas & Sepatu' },
-  { main: 'Perlengkapan Kos', sub: 'Perabotan & Alat Makan' },
-  { main: 'Otomotif & Kendaraan', sub: 'Helm, Sparepart & Aksesoris' },
-  { main: 'Hobi & Olahraga', sub: 'Alat Musik, Game & Olahraga' },
-  { main: 'Jasa & Lainnya', sub: 'Jasa Desain, Print & Kebutuhan Kampus' },
+  { main: 'Buku & Modul', sub: 'Buku Pelajaran, Diktat & Alat Tulis' },
+  { main: 'Elektronik', sub: 'Laptop, HP, Gadget & Komponen' },
+  { main: 'Fashion', sub: 'Pakaian, Tas, Sepatu & Aksesoris' },
+  { main: 'Helm & Kendaraan', sub: 'Helm, Sparepart & Aksesoris Motor' },
+  { main: 'Kos & Perabot', sub: 'Perabot, Alat Makan & Kebutuhan Kos' },
+  { main: 'Kecantikan', sub: 'Skincare, Makeup & Perawatan Diri' },
+  { main: 'Jasa & Print', sub: 'Jasa Desain, Print, Joki & Lainnya' },
+  { main: 'Hobi & Olahraga', sub: 'Alat Musik, Olahraga & Koleksi' },
+  { main: 'Makanan & Minuman', sub: 'Snack, Catering & Minuman' },
+  { main: 'Kesehatan', sub: 'Obat, Vitamin & Alat Kesehatan' },
+  { main: 'Perlengkapan Kuliah', sub: 'Alat Praktikum, Almamater & Kampus' },
+  { main: 'Mainan & Game', sub: 'Board Game, Kartu & Aksesori Gaming' },
+  { main: 'Lainnya', sub: 'Barang Kebutuhan Lainnya' },
 ];
 
 function formatSmartPlaceQuery(raw) {

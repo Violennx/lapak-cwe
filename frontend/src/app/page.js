@@ -2018,6 +2018,7 @@ const handleSaveProfile = async (e) => {
                           onClick={() => {
                             setIsOwnerMenuOpen(false);
                             setEditingProduct(selectedProduct);
+                          setSelectedProduct(null);
                           }}
                           className="w-full text-left px-4 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 cursor-pointer"
                         >
