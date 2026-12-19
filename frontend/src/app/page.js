@@ -2225,7 +2225,8 @@ const handleSaveProfile = async (e) => {
             <div className="px-4 sm:px-5 pt-4 pb-8 space-y-6">
               {/* Banner & Tombol Moderasi Khusus Admin CS */}
               {currentUser?.role === 'admin' && (
-                <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div className="space-y-3">
+                  <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                   <div className="space-y-0.5">
                     <p className="text-xs font-bold text-red-800 flex items-center gap-1.5">
                       <span>🛡️</span> Panel Moderasi Admin CS
@@ -2242,56 +2243,57 @@ const handleSaveProfile = async (e) => {
                     🛡️ Takedown Produk
                   </button>
                 </div>
-                <div className="bg-white border border-rose-200 rounded-xl p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-gray-900">🚩 Laporan Ulasan (Admin)</p>
-                    <button
-                      type="button"
-                      onClick={fetchReviewReports}
-                      className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
-                    >
-                      {isLoadingReports ? 'Memuat...' : 'Muat Laporan'}
-                    </button>
-                  </div>
-                  {reviewReports.length === 0 ? (
-                    <p className="text-[11px] text-gray-500">Belum ada laporan ulasan dimuat. Klik "Muat Laporan" untuk memeriksa.</p>
-                  ) : (
-                    <div className="divide-y divide-gray-100">
-                      {reviewReports.map((rep) => (
-                        <div key={rep.id_report || `${rep.id_ulasan}-${rep.id_user}`} className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                          <div className="space-y-0.5">
-                            <p className="font-semibold text-gray-900">Ulasan #{rep.id_ulasan} • Status: {rep.status || 'pending'}</p>
-                            <p className="text-gray-600">Alasan: {rep.alasan || '-'}</p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const res = await fetch(`/api/reviews?id_ulasan=${rep.id_ulasan}`, { method: 'DELETE' });
-                                if (res.ok) {
-                                  setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(rep.id_ulasan)));
-                                  if (typeof fetchReviewsFromDB === 'function') fetchReviewsFromDB();
-                                  if (typeof showToast === 'function') showToast('Ulasan & laporannya berhasil dihapus.');
-                                }
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
-                            >
-                              Hapus Ulasan
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setReviewReports((prev) => prev.filter((x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan)))}
-                              className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold cursor-pointer"
-                            >
-                              Sembunyikan
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+
+                  <div className="bg-white border border-rose-200 rounded-xl p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-gray-900">🚩 Laporan Ulasan (Admin)</p>
+                      <button
+                        type="button"
+                        onClick={fetchReviewReports}
+                        className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                      >
+                        {isLoadingReports ? 'Memuat...' : 'Muat Laporan'}
+                      </button>
                     </div>
-                  )}
-                </div>
-              )}
+                    {reviewReports.length === 0 ? (
+                      <p className="text-[11px] text-gray-500">Belum ada laporan ulasan dimuat. Klik "Muat Laporan" untuk memeriksa.</p>
+                    ) : (
+                      <div className="divide-y divide-gray-100">
+                        {reviewReports.map((rep) => (
+                          <div key={rep.id_report || `${rep.id_ulasan}-${rep.id_user}`} className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                            <div className="space-y-0.5">
+                              <p className="font-semibold text-gray-900">Ulasan #{rep.id_ulasan} • Status: {rep.status || 'pending'}</p>
+                              <p className="text-gray-600">Alasan: {rep.alasan || '-'}</p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await fetch(`/api/reviews?id_ulasan=${rep.id_ulasan}`, { method: 'DELETE' });
+                                  if (res.ok) {
+                                    setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(rep.id_ulasan)));
+                                    if (typeof fetchReviewsFromDB === 'function') fetchReviewsFromDB();
+                                    if (typeof showToast === 'function') showToast('Ulasan & laporannya berhasil dihapus.');
+                                  }
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+                              >
+                                Hapus Ulasan
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setReviewReports((prev) => prev.filter((x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan)))}
+                                className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold cursor-pointer"
+                              >
+                                Sembunyikan
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>              )}
 
               {/* 1. Rincian Utama Produk */}
               <div className="space-y-4">
