@@ -506,19 +506,6 @@ export default function Home() {
 
   const fetchReviewsFromDB = async () => {
     try {
-          let uploadedMediaUrl = null;
-    if (newReviewMediaFile && supabase) {
-      try {
-        setIsUploadingReviewMedia(true);
-        const safeName = String(newReviewMediaFile.name || 'media').replace(/[^a-zA-Z0-9._-]/g, '_');
-        const path = `review/${Date.now()}-${safeName}`;
-        const { error: upErr } = await supabase.storage.from('product-images').upload(path, newReviewMediaFile);
-        if (!upErr) {
-          const { data: pub } = supabase.storage.from('product-images').getPublicUrl(path);
-          uploadedMediaUrl = pub?.publicUrl || null;
-        }
-      } catch (err) { console.error('Gagal upload media ulasan:', err); } finally { setIsUploadingReviewMedia(false); }
-    }
     const res = await fetch('/api/reviews', { cache: 'no-store' });
       const data = await res.json();
       if (res.ok && Array.isArray(data.reviews)) {
@@ -819,7 +806,24 @@ export default function Home() {
       }
 
       if (selectedProduct?.id) {
-        const res = await fetch('/api/reviews', {
+        let uploadedMediaUrl = null;
+      if (newReviewMediaFile && typeof supabase !== 'undefined' && supabase) {
+        try {
+          setIsUploadingReviewMedia(true);
+          const safeName = String(newReviewMediaFile.name || 'media').replace(/[^a-zA-Z0-9._-]/g, '_');
+          const path = `review/${Date.now()}-${safeName}`;
+          const { error: upErr } = await supabase.storage.from('product-images').upload(path, newReviewMediaFile);
+          if (!upErr) {
+            const { data: pub } = supabase.storage.from('product-images').getPublicUrl(path);
+            uploadedMediaUrl = pub?.publicUrl || null;
+          }
+        } catch (err) {
+          console.error('Upload media ulasan gagal:', err);
+        } finally {
+          setIsUploadingReviewMedia(false);
+        }
+      }
+      const res = await fetch('/api/reviews', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
