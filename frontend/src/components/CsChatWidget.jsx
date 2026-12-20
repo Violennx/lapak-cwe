@@ -31,6 +31,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
 
   const [reviewReports, setReviewReports] = useState([]);
   const [isLoadingReports, setIsLoadingReports] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -54,6 +55,25 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     const data = await res.json();
     if (res.ok && Array.isArray(data.messages)) {
       setMessages(data.messages);
+      if (!isAdmin && typeof data.unreadCount === 'number') {
+        setUnreadCount(data.unreadCount);
+      }
+    }
+  }, [isAdmin]);
+
+  const markAsRead = useCallback(async (targetUserId) => {
+    if (!targetUserId) return;
+    try {
+      await fetch('/api/cs-chat', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_user: targetUserId,
+          reader_role: isAdmin ? 'admin' : 'user',
+        }),
+      });
+    } catch (err) {
+      console.error('Gagal menandai pesan dibaca:', err);
     }
   }, [isAdmin]);
 
@@ -67,6 +87,9 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
         if (!convRes.ok) return;
         const list = Array.isArray(convData.conversations) ? convData.conversations : [];
         setConversations(list);
+        if (typeof convData.unreadCount === 'number') {
+          setUnreadCount(convData.unreadCount);
+        }
 
         if (selectedUserId) {
           await fetchMessagesForUser(selectedUserId);
@@ -101,10 +124,39 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     if (!isOpen) return;
     if (activeTab === 'customer') {
       fetchChatData();
+      if (!isAdmin && myUserId) {
+        markAsRead(myUserId).then(() => setUnreadCount(0));
+      }
     } else if (activeTab === 'review' && isAdmin) {
       fetchReviewReports();
     }
-  }, [isOpen, activeTab, isAdmin, fetchChatData, fetchReviewReports]);
+  }, [isOpen, activeTab, isAdmin, myUserId, fetchChatData, fetchReviewReports, markAsRead]);
+
+  useEffect(() => {
+    if (!myUserId) {
+      setUnreadCount(0);
+      return;
+    }
+    const checkUnread = async () => {
+      try {
+        const url = isAdmin
+          ? '/api/cs-chat?role=admin'
+          : `/api/cs-chat?id_user=${encodeURIComponent(myUserId)}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (typeof data.unreadCount === 'number') {
+          setUnreadCount(data.unreadCount);
+        }
+        if (isAdmin && Array.isArray(data.conversations)) {
+          setConversations(data.conversations);
+        }
+      } catch {}
+    };
+    checkUnread();
+    const timer = setInterval(checkUnread, 10000);
+    return () => clearInterval(timer);
+  }, [myUserId, isAdmin]);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -124,6 +176,15 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     setAdminView('room');
     setIsLoadingChat(true);
     try {
+      await markAsRead(userId);
+      setConversations((prev) => {
+        const updated = prev.map((c) =>
+          Number(c.id_user) === Number(userId) ? { ...c, unread_count: 0 } : c
+        );
+        const total = updated.reduce((acc, c) => acc + Number(c.unread_count || 0), 0);
+        setUnreadCount(total);
+        return updated;
+      });
       await fetchMessagesForUser(userId);
     } finally {
       setIsLoadingChat(false);
@@ -242,7 +303,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                Customer
+                Customer{unreadCount > 0 ? ` (${unreadCount})` : ''}
               </button>
               <button
                 type="button"
@@ -469,10 +530,15 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="w-12 h-12 rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-lg flex items-center justify-center text-lg font-bold cursor-pointer transition shrink-0"
+        className="relative w-12 h-12 rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-lg flex items-center justify-center text-lg font-bold cursor-pointer transition shrink-0"
         aria-label="Buka panel CS"
       >
         {isOpen ? '✕' : '🎧'}
+        {!isOpen && unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow ring-2 ring-white">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
       </button>
     </div>
   );
