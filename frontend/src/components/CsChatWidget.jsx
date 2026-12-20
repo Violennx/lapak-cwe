@@ -15,7 +15,7 @@ function formatTimeLabel(raw) {
   });
 }
 
-export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToast }) {
+export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToast, onOpenProduct }) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('customer');
   const [adminView, setAdminView] = useState('list'); // 'list' | 'room'
@@ -151,6 +151,15 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
         if (isAdmin && Array.isArray(data.conversations)) {
           setConversations(data.conversations);
         }
+        if (isAdmin) {
+          const repRes = await fetch('/api/reviews?mode=reports', { cache: 'no-store' });
+          if (repRes.ok) {
+            const repData = await repRes.json();
+            if (Array.isArray(repData.reports)) {
+              setReviewReports(repData.reports);
+            }
+          }
+        }
       } catch {}
     };
     checkUnread();
@@ -254,15 +263,60 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
   };
 
   const handleDeleteReview = async (idUlasan) => {
-    const res = await fetch(`/api/reviews?id_ulasan=${idUlasan}`, { method: 'DELETE' });
-    if (res.ok) {
-      setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(idUlasan)));
-      if (typeof onReviewsChanged === 'function') onReviewsChanged();
-      if (typeof onShowToast === 'function') onShowToast('Ulasan & laporannya berhasil dihapus.');
+    if (!window.confirm('Yakin ingin menghapus ulasan ini beserta laporannya?')) return;
+    try {
+      const res = await fetch(`/api/reviews?id_ulasan=${encodeURIComponent(idUlasan)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(idUlasan)));
+        if (typeof onReviewsChanged === 'function') onReviewsChanged();
+        if (typeof onShowToast === 'function') {
+          onShowToast(data.message || 'Ulasan & laporannya berhasil dihapus.');
+        }
+      } else if (typeof onShowToast === 'function') {
+        onShowToast(data.error || 'Gagal menghapus ulasan.');
+      }
+    } catch (err) {
+      if (typeof onShowToast === 'function') {
+        onShowToast('Gagal terhubung ke server: ' + err.message);
+      }
+    }
+  };
+
+  const handleDismissReport = async (rep) => {
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'dismiss_report',
+          id_report: rep.id_report,
+          id_ulasan: rep.id_ulasan,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setReviewReports((prev) =>
+          prev.filter((x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan))
+        );
+        if (typeof onReviewsChanged === 'function') onReviewsChanged();
+        if (typeof onShowToast === 'function') {
+          onShowToast(data.message || 'Laporan ditandai selesai/diabaikan.');
+        }
+      } else if (typeof onShowToast === 'function') {
+        onShowToast(data.error || 'Gagal memperbarui status laporan.');
+      }
+    } catch (err) {
+      if (typeof onShowToast === 'function') {
+        onShowToast('Gagal terhubung ke server: ' + err.message);
+      }
     }
   };
 
   const showRoom = !isAdmin || (activeTab === 'customer' && adminView === 'room');
+  const totalBadge = isAdmin ? unreadCount + reviewReports.length : unreadCount;
 
   return (
     <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2.5">
@@ -314,7 +368,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                Review
+                Review{reviewReports.length > 0 ? ` (${reviewReports.length})` : ''}
               </button>
             </div>
           )}
@@ -323,7 +377,9 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
           {isAdmin && activeTab === 'review' ? (
             <div className="p-3 space-y-2.5 overflow-y-auto text-xs bg-white flex-1 min-h-0">
               <div className="flex items-center justify-between gap-2 pb-1 border-b border-gray-100">
-                <span className="font-bold text-gray-900">🚩 Laporan Ulasan</span>
+                <span className="font-bold text-gray-900">
+                  🚩 Laporan Ulasan{reviewReports.length > 0 ? ` (${reviewReports.length})` : ''}
+                </span>
                 <button
                   type="button"
                   onClick={fetchReviewReports}
@@ -334,19 +390,80 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
               </div>
 
               {reviewReports.length === 0 ? (
-                <p className="text-[11px] text-gray-500 py-10 text-center">Belum ada laporan ulasan.</p>
+                <p className="text-[11px] text-gray-500 py-10 text-center">
+                  Belum ada laporan ulasan pending.
+                </p>
               ) : (
                 <div className="divide-y divide-gray-100">
                   {reviewReports.map((rep) => (
                     <div
-                      key={rep.id_report || `${rep.id_ulasan}-${rep.id_user}`}
-                      className="py-2.5 space-y-1.5"
+                      key={rep.id_report || `${rep.id_ulasan}-${rep.reporter_id || rep.id_user}`}
+                      className="py-3 space-y-2"
                     >
-                      <p className="font-semibold text-gray-900">
-                        Ulasan #{rep.id_ulasan} • {rep.status || 'pending'}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-bold text-gray-900 truncate">
+                            📦 {rep.productName || `Produk #${rep.id_barang}`}
+                          </p>
+                          <p className="text-[10px] text-gray-400">
+                            Ulasan #{rep.id_ulasan} • {formatTimeLabel(rep.created_at)}
+                          </p>
+                        </div>
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold shrink-0">
+                          {rep.status || 'pending'}
+                        </span>
+                      </div>
+
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 space-y-1 text-[11px]">
+                        <p className="text-gray-700">
+                          <span className="font-semibold">Pelapor:</span>{' '}
+                          {rep.reporterName || 'Pengguna'}
+                          {rep.reporterEmail ? (
+                            <span className="text-gray-400"> ({rep.reporterEmail})</span>
+                          ) : null}
+                        </p>
+                        <p className="text-gray-700">
+                          <span className="font-semibold">Penulis ulasan:</span>{' '}
+                          {rep.reviewerName || 'Mahasiswa CWE'}
+                          {rep.rating ? (
+                            <span className="text-amber-600 font-semibold"> • ★ {Number(rep.rating).toFixed(1)}</span>
+                          ) : null}
+                        </p>
+                        <p className="text-gray-800 italic break-words bg-white border border-gray-100 rounded px-2 py-1">
+                          &ldquo;{rep.comment || '(tanpa komentar)'}&rdquo;
+                        </p>
+                        {rep.media_url && (
+                          <div className="pt-0.5">
+                            {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(rep.media_url)) ? (
+                              <span className="text-[10px] text-teal-700 font-semibold">🎬 Ulasan menyertakan video</span>
+                            ) : (
+                              <img
+                                src={rep.media_url}
+                                alt="Media ulasan dilaporkan"
+                                className="w-20 h-20 object-cover rounded border border-gray-200"
+                              />
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-100 rounded-lg px-2 py-1 break-words">
+                        <span className="font-semibold">Alasan:</span> {rep.alasan || '-'}
                       </p>
-                      <p className="text-gray-600 break-words">Alasan: {rep.alasan || '-'}</p>
-                      <div className="flex gap-2">
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {rep.id_barang && typeof onOpenProduct === 'function' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const opened = onOpenProduct(rep.id_barang);
+                              if (opened !== false) setIsOpen(false);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 font-semibold cursor-pointer"
+                          >
+                            Lihat Produk
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleDeleteReview(rep.id_ulasan)}
@@ -356,16 +473,10 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
-                            setReviewReports((prev) =>
-                              prev.filter(
-                                (x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan)
-                              )
-                            )
-                          }
+                          onClick={() => handleDismissReport(rep)}
                           className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold cursor-pointer"
                         >
-                          Sembunyikan
+                          Abaikan
                         </button>
                       </div>
                     </div>
@@ -534,9 +645,9 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
         aria-label="Buka panel CS"
       >
         {isOpen ? '✕' : '🎧'}
-        {!isOpen && unreadCount > 0 && (
+        {!isOpen && totalBadge > 0 && (
           <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow ring-2 ring-white">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {totalBadge > 99 ? '99+' : totalBadge}
           </span>
         )}
       </button>

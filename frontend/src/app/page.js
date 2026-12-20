@@ -520,6 +520,94 @@ export default function Home() {
       setIsLoadingReports(false);
     }
   };
+  const handleReportReview = async (idUlasan) => {
+    if (!currentUser?.id_user) {
+      if (typeof showToast === 'function') showToast('Silakan masuk untuk melaporkan ulasan.');
+      return;
+    }
+    const alasanRaw = window.prompt(
+      'Alasan melaporkan ulasan ini (misal: kata-kata kasar):',
+      'Mengandung kata-kata kasar'
+    );
+    if (!alasanRaw || !alasanRaw.trim()) return;
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'report',
+          id_ulasan: idUlasan,
+          id_user: currentUser.id_user,
+          alasan: alasanRaw.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        if (typeof showToast === 'function') showToast(data.message || 'Laporan ulasan terkirim ke admin.');
+        else alert(data.message || 'Laporan ulasan terkirim ke admin.');
+        if (currentUser?.role === 'admin' && typeof fetchReviewReports === 'function') {
+          fetchReviewReports();
+        }
+      } else {
+        const msg = data.error || 'Gagal mengirim laporan ulasan.';
+        if (typeof showToast === 'function') showToast(msg);
+        else alert(msg);
+      }
+    } catch (err) {
+      const msg = 'Gagal terhubung ke server: ' + err.message;
+      if (typeof showToast === 'function') showToast(msg);
+      else alert(msg);
+    }
+  };
+
+  const handleAdminDeleteReview = async (idUlasan) => {
+    if (!window.confirm('Yakin ingin menghapus ulasan ini?')) return;
+    try {
+      const res = await fetch(`/api/reviews?id_ulasan=${encodeURIComponent(idUlasan)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(idUlasan)));
+        setProductReviews((prev) =>
+          Array.isArray(prev) ? prev.filter((r) => Number(r.id) !== Number(idUlasan)) : prev
+        );
+        if (typeof fetchReviewsFromDB === 'function') fetchReviewsFromDB();
+        if (typeof showToast === 'function') showToast(data.message || 'Ulasan berhasil dihapus.');
+      } else if (typeof showToast === 'function') {
+        showToast(data.error || 'Gagal menghapus ulasan.');
+      }
+    } catch (err) {
+      if (typeof showToast === 'function') showToast('Gagal terhubung ke server: ' + err.message);
+    }
+  };
+
+  const handleAdminDismissReport = async (rep) => {
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'dismiss_report',
+          id_report: rep.id_report,
+          id_ulasan: rep.id_ulasan,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setReviewReports((prev) =>
+          prev.filter((x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan))
+        );
+        if (typeof fetchReviewsFromDB === 'function') fetchReviewsFromDB();
+        if (typeof showToast === 'function') showToast(data.message || 'Laporan ditandai selesai/diabaikan.');
+      } else if (typeof showToast === 'function') {
+        showToast(data.error || 'Gagal memperbarui status laporan.');
+      }
+    } catch (err) {
+      if (typeof showToast === 'function') showToast('Gagal terhubung ke server: ' + err.message);
+    }
+  };
+
   const fetchReviewsFromDB = async () => {
     try {
     const res = await fetch('/api/reviews', { cache: 'no-store' });
@@ -1091,6 +1179,19 @@ const handleSaveProfile = async (e) => {
       productList.find((item) => item.id === product.id) || product;
     setIsCartOpen(false);
     handleSelectProductDetail(targetProduct);
+  };
+
+  // Buka Halaman Detail Produk dari Laporan Review Admin CS
+  const handleOpenProductById = (idBarang) => {
+    const targetProduct = productList.find((item) => Number(item.id) === Number(idBarang));
+    if (!targetProduct) {
+      showToast('Produk tidak ditemukan atau mungkin sudah dihapus.');
+      return false;
+    }
+    setSelectedSeller(null);
+    setIsCartOpen(false);
+    handleSelectProductDetail(targetProduct);
+    return true;
   };
 
   // Fungsi Keranjang Belanja
@@ -2023,7 +2124,10 @@ const handleSaveProfile = async (e) => {
                         )}
                         <div className="flex items-center gap-3 mt-2 text-[11px] text-gray-500">
                           <button type="button" onClick={async () => { if (!currentUser?.id_user) { if (typeof showToast === 'function') showToast('Silakan masuk untuk menyukai ulasan.'); return; } const res = await fetch('/api/reviews', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'like', id_ulasan: rev.id, id_user: currentUser.id_user }) }); if (res.ok) { const d = await res.json(); setProductReviews((prev) => prev.map((r) => (r.id === rev.id ? { ...r, isLiked: d.isLiked, likesCount: d.likesCount } : r))); } }} className={`flex items-center gap-1 font-semibold cursor-pointer ${rev.isLiked ? 'text-teal-700' : 'hover:text-gray-800'}`}>👍 {rev.likesCount || 0} Suka</button>
-                          <button type="button" onClick={async () => { if (!currentUser?.id_user) { if (typeof showToast === 'function') showToast('Silakan masuk untuk melaporkan ulasan.'); return; } const alasan = window.prompt('Alasan melaporkan ulasan ini (misal: kata-kata kasar):', 'Mengandung kata-kata kasar'); if (!alasan) return; const res = await fetch('/api/reviews', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'report', id_ulasan: rev.id, id_user: currentUser.id_user, alasan }) }); if (res.ok) { if (typeof showToast === 'function') showToast('Laporan ulasan terkirim ke admin.'); else alert('Laporan ulasan terkirim ke admin.'); } }} className="flex items-center gap-1 hover:text-rose-600 cursor-pointer">🚩 Laporkan</button>
+                          <button type="button" onClick={() => handleReportReview(rev.id)} className="flex items-center gap-1 hover:text-rose-600 cursor-pointer">🚩 Laporkan</button>
+                          {currentUser?.role === 'admin' && (
+                            <button type="button" onClick={() => handleAdminDeleteReview(rev.id)} className="flex items-center gap-1 text-rose-600 hover:text-rose-800 font-semibold cursor-pointer">🗑️ Hapus Ulasan</button>
+                          )}
                         </div>
                       </p>
                     </div>
@@ -2250,32 +2354,43 @@ const handleSaveProfile = async (e) => {
                     ) : (
                       <div className="divide-y divide-gray-100">
                         {reviewReports.map((rep) => (
-                          <div key={rep.id_report || `${rep.id_ulasan}-${rep.id_user}`} className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                            <div className="space-y-0.5">
-                              <p className="font-semibold text-gray-900">Ulasan #{rep.id_ulasan} • Status: {rep.status || 'pending'}</p>
-                              <p className="text-gray-600">Alasan: {rep.alasan || '-'}</p>
+                          <div key={rep.id_report || `${rep.id_ulasan}-${rep.reporter_id || rep.id_user}`} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                            <div className="space-y-0.5 min-w-0">
+                              <p className="font-semibold text-gray-900">
+                                📦 {rep.productName || `Produk #${rep.id_barang}`} • Ulasan #{rep.id_ulasan} ({rep.status || 'pending'})
+                              </p>
+                              <p className="text-[11px] text-gray-600">
+                                Pelapor: <span className="font-semibold">{rep.reporterName || 'Pengguna'}</span>
+                                {rep.reporterEmail ? ` (${rep.reporterEmail})` : ''}
+                              </p>
+                              <p className="text-[11px] text-gray-600 break-words">
+                                Ulasan {rep.reviewerName || 'Mahasiswa CWE'}: &ldquo;{rep.comment || '(tanpa komentar)'}&rdquo;
+                              </p>
+                              <p className="text-[11px] text-rose-700">Alasan: {rep.alasan || '-'}</p>
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              {rep.id_barang && Number(rep.id_barang) !== Number(selectedProduct?.id) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenProductById(rep.id_barang)}
+                                  className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 font-semibold cursor-pointer"
+                                >
+                                  Lihat Produk
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  const res = await fetch(`/api/reviews?id_ulasan=${rep.id_ulasan}`, { method: 'DELETE' });
-                                  if (res.ok) {
-                                    setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(rep.id_ulasan)));
-                                    if (typeof fetchReviewsFromDB === 'function') fetchReviewsFromDB();
-                                    if (typeof showToast === 'function') showToast('Ulasan & laporannya berhasil dihapus.');
-                                  }
-                                }}
+                                onClick={() => handleAdminDeleteReview(rep.id_ulasan)}
                                 className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
                               >
                                 Hapus Ulasan
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setReviewReports((prev) => prev.filter((x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan)))}
+                                onClick={() => handleAdminDismissReport(rep)}
                                 className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold cursor-pointer"
                               >
-                                Sembunyikan
+                                Abaikan
                               </button>
                             </div>
                           </div>
@@ -2754,27 +2869,20 @@ const handleSaveProfile = async (e) => {
                             </button>
                             <button
                               type="button"
-                              onClick={async () => {
-                                if (!currentUser?.id_user) {
-                                  if (typeof showToast === 'function') showToast('Silakan masuk untuk melaporkan ulasan.');
-                                  return;
-                                }
-                                const alasan = window.prompt('Alasan melaporkan ulasan ini (misal: kata-kata kasar):', 'Mengandung kata-kata kasar');
-                                if (!alasan) return;
-                                const res = await fetch('/api/reviews', {
-                                  method: 'PATCH',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({ action: 'report', id_ulasan: rev.id, id_user: currentUser.id_user, alasan }),
-                                });
-                                if (res.ok) {
-                                  if (typeof showToast === 'function') showToast('Laporan ulasan terkirim ke admin.');
-                                  else alert('Laporan ulasan terkirim ke admin.');
-                                }
-                              }}
+                              onClick={() => handleReportReview(rev.id)}
                               className="flex items-center gap-1 hover:text-rose-600 cursor-pointer"
                             >
                               🚩 Laporkan
                             </button>
+                            {currentUser?.role === 'admin' && (
+                              <button
+                                type="button"
+                                onClick={() => handleAdminDeleteReview(rev.id)}
+                                className="flex items-center gap-1 text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
+                              >
+                                🗑️ Hapus Ulasan
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -3614,7 +3722,7 @@ const handleSaveProfile = async (e) => {
           </nav>
 
       {/* BUBBLE CHAT CUSTOMER SERVICE */}
-      <CsChatWidget currentUser={currentUser} onReviewsChanged={fetchReviewsFromDB} onShowToast={showToast} />
+      <CsChatWidget currentUser={currentUser} onReviewsChanged={fetchReviewsFromDB} onShowToast={showToast} onOpenProduct={handleOpenProductById} />
         </div>
       )}
 

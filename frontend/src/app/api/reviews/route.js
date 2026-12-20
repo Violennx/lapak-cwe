@@ -9,7 +9,7 @@ export async function GET(request) {
     const id_user = searchParams.get('id_user');
     const mode = searchParams.get('mode');
 
-    // Mode khusus Admin: daftar ulasan yang dilaporkan
+    // Mode khusus Admin: daftar ulasan yang dilaporkan (status pending)
     if (mode === 'reports') {
       const [reportRows] = await pool.query(`
         SELECT
@@ -20,19 +20,29 @@ export async function GET(request) {
           rr.status,
           rr.created_at,
           COALESCE(rep.nama, 'Pengguna') AS reporterName,
+          rep.email AS reporterEmail,
+          r.id_user AS reviewer_id,
           r.komentar AS comment,
           r.rating,
           r.media_url,
           COALESCE(auth.nama, 'Mahasiswa CWE') AS reviewerName,
-          t.id_barang
+          auth.email AS reviewerEmail,
+          t.id_barang,
+          COALESCE(p.nama_barang, CONCAT('Produk #', t.id_barang)) AS productName,
+          p.status_barang AS productStatus
         FROM review_reports rr
         JOIN reviews r ON rr.id_ulasan = r.id_ulasan
         JOIN transactions t ON r.id_transaksi = t.id_transaksi
+        LEFT JOIN products p ON t.id_barang = p.id_barang
         LEFT JOIN users rep ON rr.id_user = rep.id_user
         LEFT JOIN users auth ON r.id_user = auth.id_user
+        WHERE COALESCE(rr.status, 'pending') = 'pending'
         ORDER BY rr.id_report DESC
       `);
-      return NextResponse.json({ reports: reportRows });
+      return NextResponse.json({
+        reports: reportRows,
+        pendingCount: reportRows.length,
+      });
     }
 
     let query = `
@@ -49,7 +59,7 @@ export async function GET(request) {
         COALESCE(u.nama, 'Mahasiswa CWE') AS reviewerName,
         u.foto_profil AS reviewerAvatar,
         (SELECT COUNT(*) FROM review_likes rl WHERE rl.id_ulasan = r.id_ulasan) AS likesCount,
-        (SELECT COUNT(*) FROM review_reports rr WHERE rr.id_ulasan = r.id_ulasan) AS reportsCount
+        (SELECT COUNT(*) FROM review_reports rr WHERE rr.id_ulasan = r.id_ulasan AND COALESCE(rr.status, 'pending') = 'pending') AS reportsCount
       FROM reviews r
       JOIN transactions t ON r.id_transaksi = t.id_transaksi
       LEFT JOIN users u ON r.id_user = u.id_user
@@ -176,14 +186,40 @@ export async function POST(request) {
   }
 }
 
-// ==================== PATCH: SUKAI ULASAN / LAPORKAN ULASAN ====================
+// ==================== PATCH: SUKAI / LAPORKAN / ABAIKAN LAPORAN ULASAN ====================
 export async function PATCH(request) {
   try {
-    const { action, id_ulasan, id_user, alasan } = await request.json();
+    const { action, id_ulasan, id_user, alasan, id_report } = await request.json();
 
-    if (!id_ulasan || !id_user || !action) {
+    if (!action) {
+      return NextResponse.json({ error: 'action wajib diisi' }, { status: 400 });
+    }
+
+    // Admin menandai laporan selesai / diabaikan tanpa menghapus ulasan
+    if (action === 'dismiss_report') {
+      if (!id_report && !id_ulasan) {
+        return NextResponse.json(
+          { error: 'id_report atau id_ulasan wajib diisi' },
+          { status: 400 }
+        );
+      }
+      if (id_report) {
+        await pool.query(
+          "UPDATE review_reports SET status = 'ditolak' WHERE id_report = ?",
+          [id_report]
+        );
+      } else {
+        await pool.query(
+          "UPDATE review_reports SET status = 'ditolak' WHERE id_ulasan = ?",
+          [id_ulasan]
+        );
+      }
+      return NextResponse.json({ message: 'Laporan ulasan ditandai selesai/diabaikan.' });
+    }
+
+    if (!id_ulasan || !id_user) {
       return NextResponse.json(
-        { error: 'action, id_ulasan, dan id_user wajib diisi' },
+        { error: 'id_ulasan dan id_user wajib diisi' },
         { status: 400 }
       );
     }
@@ -218,14 +254,44 @@ export async function PATCH(request) {
     }
 
     if (action === 'report') {
-      await pool.query(
-        `INSERT INTO review_reports (id_ulasan, id_user, alasan, status)
-         VALUES (?, ?, ?, 'pending')
-         ON DUPLICATE KEY UPDATE alasan = VALUES(alasan), status = 'pending'`,
-        [id_ulasan, id_user, alasan || 'Mengandung kata-kata kasar / tidak pantas']
+      const [revCheck] = await pool.query(
+        'SELECT id_ulasan FROM reviews WHERE id_ulasan = ? LIMIT 1',
+        [id_ulasan]
       );
+      if (revCheck.length === 0) {
+        return NextResponse.json(
+          { error: 'Ulasan tidak ditemukan atau sudah dihapus.' },
+          { status: 404 }
+        );
+      }
+
+      const trimmedAlasan =
+        String(alasan || '').trim().slice(0, 255) ||
+        'Mengandung kata-kata kasar / tidak pantas';
+
+      const [existRep] = await pool.query(
+        'SELECT id_report FROM review_reports WHERE id_ulasan = ? AND id_user = ? LIMIT 1',
+        [id_ulasan, id_user]
+      );
+
+      let reportId;
+      if (existRep.length > 0) {
+        reportId = existRep[0].id_report;
+        await pool.query(
+          "UPDATE review_reports SET alasan = ?, status = 'pending', created_at = NOW() WHERE id_report = ?",
+          [trimmedAlasan, reportId]
+        );
+      } else {
+        const [insRep] = await pool.query(
+          "INSERT INTO review_reports (id_ulasan, id_user, alasan, status) VALUES (?, ?, ?, 'pending')",
+          [id_ulasan, id_user, trimmedAlasan]
+        );
+        reportId = insRep.insertId;
+      }
+
       return NextResponse.json({
         message: 'Laporan ulasan telah dikirim ke admin untuk ditinjau.',
+        id_report: reportId,
       });
     }
 
@@ -248,7 +314,10 @@ export async function DELETE(request) {
     }
     await pool.query('DELETE FROM review_likes WHERE id_ulasan = ?', [id_ulasan]);
     await pool.query('DELETE FROM review_reports WHERE id_ulasan = ?', [id_ulasan]);
-    await pool.query('DELETE FROM reviews WHERE id_ulasan = ?', [id_ulasan]);
+    const [delRes] = await pool.query('DELETE FROM reviews WHERE id_ulasan = ?', [id_ulasan]);
+    if (delRes.affectedRows === 0) {
+      return NextResponse.json({ error: 'Ulasan tidak ditemukan.' }, { status: 404 });
+    }
     return NextResponse.json({ message: 'Ulasan berhasil dihapus.' });
   } catch (error) {
     return NextResponse.json(
