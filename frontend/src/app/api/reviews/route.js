@@ -187,9 +187,16 @@ export async function POST(request) {
 }
 
 // ==================== PATCH: SUKAI / LAPORKAN / ABAIKAN LAPORAN ULASAN ====================
+function parseReviewId(raw) {
+  const cleaned = String(raw ?? '').trim().replace(/^db-rev-/i, '');
+  if (!/^\d+$/.test(cleaned)) return null;
+  return Number(cleaned);
+}
+
 export async function PATCH(request) {
   try {
-    const { action, id_ulasan, id_user, alasan, id_report } = await request.json();
+    const { action, id_ulasan: rawIdUlasan, id_user, alasan, id_report } = await request.json();
+    const id_ulasan = parseReviewId(rawIdUlasan);
 
     if (!action) {
       return NextResponse.json({ error: 'action wajib diisi' }, { status: 400 });
@@ -308,7 +315,7 @@ export async function PATCH(request) {
 export async function DELETE(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const id_ulasan = searchParams.get('id_ulasan');
+    const id_ulasan = parseReviewId(searchParams.get('id_ulasan'));
     if (!id_ulasan) {
       return NextResponse.json({ error: 'id_ulasan wajib diisi' }, { status: 400 });
     }

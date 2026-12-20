@@ -520,9 +520,19 @@ export default function Home() {
       setIsLoadingReports(false);
     }
   };
+  const normalizeReviewId = (raw) => {
+    const cleaned = String(raw ?? '').trim().replace(/^db-rev-/i, '');
+    return /^\d+$/.test(cleaned) ? Number(cleaned) : null;
+  };
+
   const handleReportReview = async (idUlasan) => {
     if (!currentUser?.id_user) {
       if (typeof showToast === 'function') showToast('Silakan masuk untuk melaporkan ulasan.');
+      return;
+    }
+    const cleanId = normalizeReviewId(idUlasan);
+    if (!cleanId) {
+      if (typeof showToast === 'function') showToast('Ulasan ini belum tersimpan di database atau tidak valid.');
       return;
     }
     const alasanRaw = window.prompt(
@@ -536,7 +546,7 @@ export default function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'report',
-          id_ulasan: idUlasan,
+          id_ulasan: cleanId,
           id_user: currentUser.id_user,
           alasan: alasanRaw.trim(),
         }),
@@ -561,17 +571,29 @@ export default function Home() {
   };
 
   const handleAdminDeleteReview = async (idUlasan) => {
+    const cleanId = normalizeReviewId(idUlasan);
+    if (!cleanId) {
+      if (typeof showToast === 'function') showToast('ID ulasan tidak valid.');
+      return;
+    }
     if (!window.confirm('Yakin ingin menghapus ulasan ini?')) return;
     try {
-      const res = await fetch(`/api/reviews?id_ulasan=${encodeURIComponent(idUlasan)}`, {
+      const res = await fetch(`/api/reviews?id_ulasan=${encodeURIComponent(cleanId)}`, {
         method: 'DELETE',
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(idUlasan)));
-        setProductReviews((prev) =>
-          Array.isArray(prev) ? prev.filter((r) => Number(r.id) !== Number(idUlasan)) : prev
-        );
+        setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(cleanId)));
+        setProductReviews((prev) => {
+          if (!prev || typeof prev !== 'object' || Array.isArray(prev)) return prev;
+          const next = {};
+          for (const [k, list] of Object.entries(prev)) {
+            next[k] = Array.isArray(list)
+              ? list.filter((r) => normalizeReviewId(r.id_ulasan ?? r.id) !== cleanId)
+              : list;
+          }
+          return next;
+        });
         if (typeof fetchReviewsFromDB === 'function') fetchReviewsFromDB();
         if (typeof showToast === 'function') showToast(data.message || 'Ulasan berhasil dihapus.');
       } else if (typeof showToast === 'function') {
@@ -620,6 +642,7 @@ export default function Home() {
           if (!grouped[prodId]) grouped[prodId] = [];
           grouped[prodId].push({
             id: `db-rev-${r.id}`,
+            id_ulasan: r.id,
             id_user: r.id_user ?? r.user_id ?? null,
             user: r.reviewerName || 'Mahasiswa CWE',
             time: r.date || 'Baru saja',
@@ -977,6 +1000,7 @@ export default function Home() {
       setNewReviewRating(5);
       setIsReviewFormOpen(false);
       showToast('★ Ulasan & rating berhasil dikirim!');
+      if (typeof fetchReviewsFromDB === 'function') fetchReviewsFromDB();
     };
 
   // Toggle pilihan metode pembayaran saat upload produk
@@ -2123,7 +2147,7 @@ const handleSaveProfile = async (e) => {
                           </div>
                         )}
                         <div className="flex items-center gap-3 mt-2 text-[11px] text-gray-500">
-                          <button type="button" onClick={async () => { if (!currentUser?.id_user) { if (typeof showToast === 'function') showToast('Silakan masuk untuk menyukai ulasan.'); return; } const res = await fetch('/api/reviews', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'like', id_ulasan: rev.id, id_user: currentUser.id_user }) }); if (res.ok) { const d = await res.json(); setProductReviews((prev) => prev.map((r) => (r.id === rev.id ? { ...r, isLiked: d.isLiked, likesCount: d.likesCount } : r))); } }} className={`flex items-center gap-1 font-semibold cursor-pointer ${rev.isLiked ? 'text-teal-700' : 'hover:text-gray-800'}`}>👍 {rev.likesCount || 0} Suka</button>
+                          <button type="button" onClick={async () => { if (!currentUser?.id_user) { if (typeof showToast === 'function') showToast('Silakan masuk untuk menyukai ulasan.'); return; } const res = await fetch('/api/reviews', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'like', id_ulasan: normalizeReviewId(rev.id_ulasan ?? rev.id), id_user: currentUser.id_user }) }); if (res.ok) { const d = await res.json(); setProductReviews((prev) => { if (!prev || typeof prev !== "object" || Array.isArray(prev)) return prev; const next = {}; for (const [k, list] of Object.entries(prev)) { next[k] = Array.isArray(list) ? list.map((r) => (r.id === rev.id ? { ...r, isLiked: d.isLiked, likesCount: d.likesCount } : r)) : list; } return next; }); } }} className={`flex items-center gap-1 font-semibold cursor-pointer ${rev.isLiked ? 'text-teal-700' : 'hover:text-gray-800'}`}>👍 {rev.likesCount || 0} Suka</button>
                           <button type="button" onClick={() => handleReportReview(rev.id)} className="flex items-center gap-1 hover:text-rose-600 cursor-pointer">🚩 Laporkan</button>
                           {currentUser?.role === 'admin' && (
                             <button type="button" onClick={() => handleAdminDeleteReview(rev.id)} className="flex items-center gap-1 text-rose-600 hover:text-rose-800 font-semibold cursor-pointer">🗑️ Hapus Ulasan</button>
@@ -2856,11 +2880,11 @@ const handleSaveProfile = async (e) => {
                                 const res = await fetch('/api/reviews', {
                                   method: 'PATCH',
                                   headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({ action: 'like', id_ulasan: rev.id, id_user: currentUser.id_user }),
+                                  body: JSON.stringify({ action: 'like', id_ulasan: normalizeReviewId(rev.id_ulasan ?? rev.id), id_user: currentUser.id_user }),
                                 });
                                 if (res.ok) {
                                   const d = await res.json();
-                                  setProductReviews((prev) => prev.map((r) => (r.id === rev.id ? { ...r, isLiked: d.isLiked, likesCount: d.likesCount } : r)));
+                                  setProductReviews((prev) => { if (!prev || typeof prev !== "object" || Array.isArray(prev)) return prev; const next = {}; for (const [k, list] of Object.entries(prev)) { next[k] = Array.isArray(list) ? list.map((r) => (r.id === rev.id ? { ...r, isLiked: d.isLiked, likesCount: d.likesCount } : r)) : list; } return next; });
                                 }
                               }}
                               className={`flex items-center gap-1 font-semibold cursor-pointer ${rev.isLiked ? 'text-teal-700' : 'hover:text-gray-800'}`}
