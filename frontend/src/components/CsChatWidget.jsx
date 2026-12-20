@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { uploadImageToSupabase } from '@/utils/supabaseClient';
 
 function formatTimeLabel(raw) {
   if (!raw) return '';
@@ -24,6 +25,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
   const [attachedImage, setAttachedImage] = useState(null);
+  const [attachedFile, setAttachedFile] = useState(null);
   const [isLoadingChat, setIsLoadingChat] = useState(false);
   const [isSending, setIsSending] = useState(false);
 
@@ -141,22 +143,23 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
       e.target.value = '';
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setAttachedImage(typeof reader.result === 'string' ? reader.result : null);
-    };
-    reader.readAsDataURL(file);
+    setAttachedFile(file);
+    setAttachedImage(URL.createObjectURL(file));
     e.target.value = '';
   };
   const handleSend = async (e) => {
     e.preventDefault();
     const text = draft.trim();
     const targetUserId = isAdmin ? selectedUserId : myUserId;
-    const imgUrl = !isAdmin ? attachedImage : null;
-    if ((!text && !imgUrl) || !targetUserId || isSending) return;
+    let imgUrl = null;
+    const hasImage = !isAdmin && Boolean(attachedFile);
+    if ((!text && !hasImage) || !targetUserId || isSending) return;
 
     try {
       setIsSending(true);
+      if (hasImage) {
+        imgUrl = await uploadImageToSupabase(attachedFile, 'cs-reports');
+      }
       const res = await fetch('/api/cs-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -170,6 +173,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
       if (res.ok) {
         setDraft('');
         setAttachedImage(null);
+        setAttachedFile(null);
         await fetchMessagesForUser(targetUserId);
         if (isAdmin) {
           const convRes = await fetch('/api/cs-chat?role=admin', { cache: 'no-store' });
@@ -428,7 +432,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                 <div className="px-3 py-2 border-t border-gray-200 bg-gray-50 flex items-center gap-2 shrink-0">
                   <img src={attachedImage} alt="Preview lampiran" className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0" />
                   <span className="text-[11px] text-gray-600 flex-1 truncate">Foto siap dikirim ke Admin CS</span>
-                  <button type="button" onClick={() => setAttachedImage(null)} className="text-xs font-bold text-rose-600 hover:text-rose-800 px-1.5 cursor-pointer shrink-0">✕</button>
+                  <button type="button" onClick={() => { setAttachedImage(null); setAttachedFile(null); }} className="text-xs font-bold text-rose-600 hover:text-rose-800 px-1.5 cursor-pointer shrink-0">✕</button>
                 </div>
               )}
               <form
