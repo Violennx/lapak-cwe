@@ -23,6 +23,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
+  const [attachedImage, setAttachedImage] = useState(null);
   const [isLoadingChat, setIsLoadingChat] = useState(false);
   const [isSending, setIsSending] = useState(false);
 
@@ -30,6 +31,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
   const [isLoadingReports, setIsLoadingReports] = useState(false);
 
   const bottomRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   const isAdmin = currentUser?.role === 'admin';
   const myUserId = currentUser?.id_user ?? currentUser?.id ?? null;
@@ -126,11 +128,32 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     }
   };
 
+  const handlePickImage = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      if (typeof onShowToast === 'function') onShowToast('Pilih file gambar (JPG/PNG/WEBP).');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      if (typeof onShowToast === 'function') onShowToast('Ukuran foto maksimal 2 MB.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAttachedImage(typeof reader.result === 'string' ? reader.result : null);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
   const handleSend = async (e) => {
     e.preventDefault();
     const text = draft.trim();
     const targetUserId = isAdmin ? selectedUserId : myUserId;
-    if (!text || !targetUserId || isSending) return;
+    const imgUrl = !isAdmin ? attachedImage : null;
+    if ((!text && !imgUrl) || !targetUserId || isSending) return;
 
     try {
       setIsSending(true);
@@ -141,11 +164,12 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
           id_user: targetUserId,
           sender_role: isAdmin ? 'admin' : 'user',
           pesan: text,
-          gambar_url: null,
+          gambar_url: imgUrl,
         }),
       });
       if (res.ok) {
         setDraft('');
+        setAttachedImage(null);
         await fetchMessagesForUser(targetUserId);
         if (isAdmin) {
           const convRes = await fetch('/api/cs-chat?role=admin', { cache: 'no-store' });
@@ -400,11 +424,24 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                 <div ref={bottomRef} />
               </div>
 
+              {!isAdmin && attachedImage && (
+                <div className="px-3 py-2 border-t border-gray-200 bg-gray-50 flex items-center gap-2 shrink-0">
+                  <img src={attachedImage} alt="Preview lampiran" className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0" />
+                  <span className="text-[11px] text-gray-600 flex-1 truncate">Foto siap dikirim ke Admin CS</span>
+                  <button type="button" onClick={() => setAttachedImage(null)} className="text-xs font-bold text-rose-600 hover:text-rose-800 px-1.5 cursor-pointer shrink-0">✕</button>
+                </div>
+              )}
               <form
                 onSubmit={handleSend}
                 className="p-2.5 border-t border-gray-200 flex items-center gap-2 bg-white shrink-0"
               >
-                <input
+                                {!isAdmin && (
+                  <>
+                    <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePickImage} className="hidden" />
+                    <button type="button" onClick={() => fileInputRef.current?.click()} disabled={!myUserId || isSending} className="w-9 h-9 rounded-xl border border-gray-300 bg-gray-50 hover:bg-gray-100 disabled:opacity-50 text-gray-700 flex items-center justify-center text-sm cursor-pointer shrink-0" title="Lampirkan foto laporan">📷</button>
+                  </>
+                )}
+<input
                   type="text"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
@@ -414,7 +451,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                 />
                 <button
                   type="submit"
-                  disabled={!myUserId || isSending || (isAdmin && !selectedUserId)}
+                  disabled={!myUserId || isSending || (isAdmin && !selectedUserId) || (!draft.trim() && !attachedImage)}
                   className="h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   {isSending ? '...' : 'Kirim'}
