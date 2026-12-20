@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/utils/supabaseClient';
 
 export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
@@ -11,11 +11,6 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
   const [registeredUser, setRegisteredUser] = useState({
     name: '',
     email: '',
-    password: '',
-    phone: '',
-    city: '',
-    gender: 'Laki-laki',
-    birthDate: '',
   });
 
   // State Form Login
@@ -33,14 +28,21 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
     birthDate: '',
   });
 
-  // State Verifikasi Email & OTP
+  // State Verifikasi Email & OTP (dikelola server & dikirim ke Gmail)
   const [otpInput, setOtpInput] = useState('');
-  const [generatedOtp, setGeneratedOtp] = useState('482910');
-  const [otpSent, setOtpSent] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
 
   if (!isOpen) return null;
 
-  // 1. Proses Login Biasa ke TiDB Cloud
+  // 1. Proses Login Biasa ke TiDB Cloud (Admin dikecualikan dari Gmail & OTP)
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     if (!loginEmail || !loginPassword) return;
@@ -54,15 +56,36 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'login',
-          email: loginEmail.trim(),
+          email: loginEmail.trim().toLowerCase(),
           password: loginPassword,
         }),
       });
       const data = await res.json();
 
       if (!res.ok) {
+        if (data.code === 'USE_GOOGLE_LOGIN') {
+          setStatusMessage({
+            type: 'warning',
+            text: data.error || 'Email ini pernah login menggunakan Sign in with Google. Silakan masuk lewat tombol Google di bawah.',
+          });
+          return;
+        }
+
+        if (data.code === 'NEED_VERIFICATION') {
+          setRegisteredUser({
+            name: '',
+            email: data.email || loginEmail.trim().toLowerCase(),
+          });
+          setOtpInput('');
+          setStatusMessage({
+            type: 'info',
+            text: data.error || 'Akun belum diverifikasi. Silakan masukkan kode OTP dari email kamu.',
+          });
+          setStep('verify');
+          return;
+        }
+
         setStatusMessage({ type: 'error', text: data.error || 'Gagal login.' });
-        setLoading(false);
         return;
       }
 
@@ -93,9 +116,27 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
     }
   };
 
-  // 3. Proses Buat Akun -> Simpan ke TiDB Cloud -> Lanjut ke Verifikasi OTP
+  // 3. Proses Buat Akun -> Simpan status menunggu_verifikasi & kirim OTP asli ke Gmail
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
+    const normalizedEmail = regForm.email.trim().toLowerCase();
+
+    if (!/^[^\s@]+@gmail\.com$/i.test(normalizedEmail)) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Pendaftaran akun baru wajib menggunakan email Google (@gmail.com).',
+      });
+      return;
+    }
+
+    if (regForm.password.length < 6) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Password minimal 6 karakter.',
+      });
+      return;
+    }
+
     setLoading(true);
     setStatusMessage({ type: '', text: '' });
 
@@ -106,24 +147,42 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
         body: JSON.stringify({
           action: 'register',
           ...regForm,
+          name: regForm.name.trim(),
+          email: normalizedEmail,
         }),
       });
       const data = await res.json();
 
       if (!res.ok) {
+        if (data.code === 'NEED_VERIFICATION') {
+          setRegisteredUser({
+            name: regForm.name.trim(),
+            email: data.email || normalizedEmail,
+          });
+          setOtpInput('');
+          setStatusMessage({ type: 'info', text: data.error });
+          setStep('verify');
+          return;
+        }
+
+        if (data.code === 'GOOGLE_ACCOUNT_EXISTS') {
+          setStatusMessage({ type: 'warning', text: data.error });
+          return;
+        }
+
         setStatusMessage({ type: 'error', text: data.error || 'Gagal mendaftar.' });
-        setLoading(false);
         return;
       }
 
-      setRegisteredUser(regForm);
-      const newCode = Math.floor(100000 + Math.random() * 900000).toString();
-      setGeneratedOtp(newCode);
-      setOtpSent(true);
+      setRegisteredUser({
+        name: regForm.name.trim(),
+        email: data.email || normalizedEmail,
+      });
       setOtpInput('');
+      setResendCooldown(60);
       setStatusMessage({
-        type: 'info',
-        text: `Akun tersimpan di database! Kode OTP untuk ${regForm.email}: ${newCode}`,
+        type: 'success',
+        text: data.message || `Kode OTP telah dikirim ke ${normalizedEmail}. Cek Kotak Masuk atau folder Spam.`,
       });
       setStep('verify');
     } catch (err) {
@@ -133,36 +192,97 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
     }
   };
 
-  // 4. Kirim Ulang Kode OTP
-  const handleSendOtp = () => {
-    const newCode = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedOtp(newCode);
-    setOtpSent(true);
-    setStatusMessage({
-      type: 'info',
-      text: `Kode OTP baru berhasil dikirim ke ${registeredUser.email}. (Kode: ${newCode})`,
-    });
+  // 4. Kirim Ulang Kode OTP lewat Server & Gmail SMTP
+  const handleSendOtp = async () => {
+    if (!registeredUser.email || loading || resendCooldown > 0) return;
+
+    setLoading(true);
+    setStatusMessage({ type: '', text: '' });
+
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'resend_otp',
+          email: registeredUser.email,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (data.retryAfter) {
+          setResendCooldown(Number(data.retryAfter));
+        }
+        setStatusMessage({
+          type: data.code === 'USE_GOOGLE_LOGIN' ? 'warning' : 'error',
+          text: data.error || 'Gagal mengirim ulang kode OTP.',
+        });
+        return;
+      }
+
+      setOtpInput('');
+      setResendCooldown(Number(data.retryAfter || 60));
+      setStatusMessage({
+        type: 'info',
+        text: data.message || `Kode OTP baru telah dikirim ke ${registeredUser.email}.`,
+      });
+    } catch (err) {
+      setStatusMessage({ type: 'error', text: 'Gagal terhubung ke server: ' + err.message });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // 5. Verifikasi OTP -> Kembali ke Halaman Login
-  const handleVerifyOtp = (e) => {
+  // 5. Verifikasi OTP ke Server -> Aktifkan Akun -> Kembali ke Login
+  const handleVerifyOtp = async (e) => {
     e.preventDefault();
-    if (otpInput.trim() !== generatedOtp) {
+    const code = otpInput.trim();
+    if (!/^\d{6}$/.test(code)) {
       setStatusMessage({
         type: 'error',
-        text: 'Kode OTP tidak sesuai. Silakan periksa kembali kode yang dikirim.',
+        text: 'Masukkan 6 digit angka kode OTP dari email kamu.',
       });
       return;
     }
 
-    setLoginEmail(registeredUser.email);
-    setLoginPassword('');
-    setOtpSent(false);
-    setStatusMessage({
-      type: 'success',
-      text: 'Email berhasil diverifikasi! Silakan login ulang menggunakan akun Anda.',
-    });
-    setStep('login');
+    setLoading(true);
+    setStatusMessage({ type: '', text: '' });
+
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'verify_otp',
+          email: registeredUser.email,
+          otp: code,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStatusMessage({
+          type: 'error',
+          text: data.error || 'Kode OTP tidak sesuai atau sudah kedaluwarsa.',
+        });
+        return;
+      }
+
+      setLoginEmail(registeredUser.email);
+      setLoginPassword('');
+      setOtpInput('');
+      setResendCooldown(0);
+      setStatusMessage({
+        type: 'success',
+        text: data.message || 'Email berhasil diverifikasi! Silakan login ulang menggunakan akun Anda.',
+      });
+      setStep('login');
+    } catch (err) {
+      setStatusMessage({ type: 'error', text: 'Gagal terhubung ke server: ' + err.message });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -198,12 +318,14 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
           </button>
         </div>
 
-        {/* Notifikasi Status / OTP */}
+        {/* Notifikasi Status */}
         {statusMessage.text && (
           <div
             className={`mb-4 p-3 rounded-xl text-xs leading-relaxed border ${
               statusMessage.type === 'error'
                 ? 'bg-red-50 border-red-200 text-red-700'
+                : statusMessage.type === 'warning'
+                ? 'bg-amber-50 border-amber-200 text-amber-800'
                 : statusMessage.type === 'success'
                 ? 'bg-green-50 border-green-200 text-green-700'
                 : 'bg-teal-50 border-teal-200 text-teal-800'
@@ -221,7 +343,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
               <input
                 type="email"
                 required
-                placeholder="nama@poltekcwe.ac.id"
+                placeholder="nama@gmail.com atau akun admin"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-teal-600"
@@ -315,11 +437,13 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Email</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Email Google (@gmail.com)
+                </label>
                 <input
                   type="email"
                   required
-                  placeholder="nama@email.com"
+                  placeholder="nama@gmail.com"
                   value={regForm.email}
                   onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-teal-600"
@@ -330,6 +454,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
                 <input
                   type="password"
                   required
+                  minLength={6}
                   placeholder="Minimal 6 karakter"
                   value={regForm.password}
                   onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
@@ -337,6 +462,9 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
                 />
               </div>
             </div>
+            <p className="text-[11px] text-gray-500 -mt-1">
+              Wajib menggunakan akun Gmail aktif — kode OTP 6 digit akan dikirim ke email tersebut.
+            </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
@@ -392,7 +520,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
               disabled={loading}
               className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm mt-2 transition cursor-pointer"
             >
-              {loading ? 'Menyimpan Akun...' : 'Buat Akun'}
+              {loading ? 'Mengirim OTP ke Email...' : 'Buat Akun'}
             </button>
 
             <p className="text-center text-xs text-gray-500 pt-1">
@@ -414,9 +542,10 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
         {/* ==================== TAMPILAN 3: VERIFIKASI EMAIL ==================== */}
         {step === 'verify' && (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 text-xs text-gray-600">
-              Masukkan 6 digit kode verifikasi yang dikirimkan ke email{' '}
+            <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 text-xs text-gray-600 leading-relaxed">
+              Masukkan 6 digit kode verifikasi yang telah dikirim ke email{' '}
               <span className="font-bold text-gray-900">{registeredUser.email}</span>.
+              Periksa juga folder <strong>Spam</strong> jika belum masuk ke Kotak Masuk. Kode berlaku 10 menit.
             </div>
 
             <div>
@@ -424,29 +553,47 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
                 <label className="text-xs font-semibold text-gray-700">Kode OTP</label>
                 <button
                   type="button"
+                  disabled={loading || resendCooldown > 0}
                   onClick={handleSendOtp}
-                  className="text-xs text-teal-700 font-bold hover:underline cursor-pointer"
+                  className="text-xs text-teal-700 font-bold hover:underline disabled:text-gray-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
                 >
-                  {otpSent ? 'Kirim ulang kode OTP' : 'Kirim kode OTP'}
+                  {resendCooldown > 0
+                    ? `Kirim ulang (${resendCooldown}d)`
+                    : 'Kirim ulang kode OTP'}
                 </button>
               </div>
               <input
                 type="text"
+                inputMode="numeric"
                 maxLength={6}
                 required
-                placeholder="Contoh: 482910"
+                placeholder="123456"
                 value={otpInput}
-                onChange={(e) => setOtpInput(e.target.value)}
+                onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 className="w-full border border-gray-300 rounded-xl px-4 py-3 text-center tracking-[0.4em] font-bold text-base focus:outline-none focus:border-teal-600"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer"
+              disabled={loading || otpInput.length !== 6}
+              className="w-full bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer"
             >
-              Verifikasi & Login Ulang
+              {loading ? 'Memverifikasi...' : 'Verifikasi & Login Ulang'}
             </button>
+
+            <p className="text-center text-xs text-gray-500">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusMessage({ type: '', text: '' });
+                  setStep('login');
+                }}
+                className="text-teal-700 font-bold hover:underline cursor-pointer"
+              >
+                ← Kembali ke Login
+              </button>
+            </p>
           </form>
         )}
       </div>
