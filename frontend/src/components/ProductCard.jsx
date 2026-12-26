@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Heart, MapPin, Clock } from 'lucide-react';
 
 const formatShortLocation = (loc) => {
   if (!loc) return 'Kampus CWE';
@@ -17,6 +18,8 @@ const formatShortLocation = (loc) => {
 };
 
 export default function ProductCard({ product, isLiked, onToggleLike, onSelectProduct }) {
+  const [isPopping, setIsPopping] = useState(false);
+
   const statusLower = String(product.status || '').toLowerCase();
   const isSold = statusLower === 'terjual';
   const isReserved = statusLower === 'dipesan';
@@ -37,96 +40,123 @@ export default function ProductCard({ product, isLiked, onToggleLike, onSelectPr
     }
   }, [product?.id]);
 
+  const handleLikeClick = (e) => {
+    e.stopPropagation();
+    if (!isLiked) {
+      setIsPopping(true);
+    }
+    onToggleLike(product.id);
+  };
+
   return (
-    <div
+    <article
       onClick={() => onSelectProduct(product)}
-      className="bg-white flex flex-col cursor-pointer group"
+      className="h-full bg-white rounded-2xl border border-gray-200/80 overflow-hidden flex flex-col cursor-pointer group transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-500/10 hover:border-orange-300/70"
     >
-      {/* Kotak Gambar Persegi */}
-      <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-gray-100 mb-2.5">
+      {/* Foto Produk Persegi */}
+      <div className="relative aspect-square w-full overflow-hidden bg-gray-100">
         <img
           src={product.image}
           alt={product.name}
-          className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${
-            isSold ? 'opacity-65 grayscale-[30%]' : ''
+          loading="lazy"
+          className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${
+            isSold ? 'opacity-60 grayscale-[45%]' : ''
           }`}
         />
-        {/* Gradasi tipis di atas untuk tulisan waktu unggah */}
-        <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-black/45 to-transparent px-2.5 py-2 flex items-center justify-between text-white text-xs">
-          <span className="drop-shadow-sm">{product.timeAgo}</span>
-          <span className="font-bold tracking-widest">⋮</span>
-        </div>
 
-        {/* Badge Status Barang (TERJUAL / DIPESAN) */}
-        {(isSold || isReserved) && (
-          <div
-            className={`absolute bottom-0 inset-x-0 py-1.5 text-center text-[11px] font-extrabold tracking-wider text-white uppercase shadow-sm ${
-              isSold ? 'bg-gray-900/90' : 'bg-purple-700/95'
-            }`}
-          >
-            {isSold ? 'TERJUAL' : 'DIPESAN'}
+        {/* Scrim tipis ketika TERJUAL agar kontras badge kuat */}
+        {isSold && <div className="absolute inset-0 bg-black/20" />}
+
+        {/* Pill Waktu Unggah */}
+        {product.timeAgo && (
+          <span className="absolute top-2 left-2 inline-flex items-center gap-1 bg-black/50 backdrop-blur-sm text-white text-[10px] font-medium px-2 py-0.5 rounded-full">
+            <Clock className="w-2.5 h-2.5 shrink-0" strokeWidth={2.4} />
+            <span>{product.timeAgo}</span>
+          </span>
+        )}
+
+        {/* Tombol Suka Mengambang */}
+        <button
+          type="button"
+          onClick={handleLikeClick}
+          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/90 hover:bg-white backdrop-blur-sm shadow-sm flex items-center justify-center transition active:scale-90 cursor-pointer"
+          aria-label={isLiked ? 'Hapus dari disukai' : 'Sukai produk'}
+        >
+          <Heart
+            onAnimationEnd={() => setIsPopping(false)}
+            className={`w-4 h-4 transition-colors ${
+              isLiked
+                ? 'text-red-500 fill-red-500'
+                : 'text-gray-500 hover:text-red-500'
+            } ${isPopping ? 'animate-heart-pop' : ''}`}
+            strokeWidth={2.2}
+          />
+        </button>
+
+        {/* Badge Status Barang */}
+        {isSold && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span className="bg-gray-900/90 backdrop-blur-xs text-white text-[11px] font-extrabold tracking-widest uppercase px-4 py-1.5 rounded-full shadow-md border border-white/15">
+              TERJUAL
+            </span>
+          </div>
+        )}
+
+        {!isSold && isReserved && (
+          <div className="absolute bottom-0 inset-x-0 py-1.5 text-center text-[10px] font-extrabold tracking-widest text-white uppercase bg-gradient-to-r from-amber-500 to-orange-500 shadow-sm">
+            DIPESAN
           </div>
         )}
       </div>
 
-      {/* Baris 1: Nama Barang & Tombol Suka (Hati) */}
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-gray-900 text-sm font-medium line-clamp-2 leading-snug">
+      {/* Konten Info Produk */}
+      <div className="p-2.5 sm:p-3 flex flex-col flex-1">
+        {/* Judul */}
+        <h3 className="text-[13px] sm:text-sm font-medium text-gray-800 group-hover:text-orange-700 transition-colors line-clamp-2 leading-snug min-h-[2.3rem]">
           {product.name}
         </h3>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleLike(product.id);
-          }}
-          className="text-gray-500 hover:text-red-500 shrink-0 pt-0.5 cursor-pointer"
-          aria-label="Sukai produk"
+
+        {/* Harga */}
+        <p
+          className={`text-sm sm:text-[15px] font-extrabold tracking-tight mt-1.5 truncate ${
+            isSold ? 'text-gray-500' : 'text-gray-900'
+          }`}
         >
-          {isLiked ? (
-            <svg className="w-5 h-5 text-red-500 fill-red-500" viewBox="0 0 24 24">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-            </svg>
-          ) : (
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-            </svg>
-          )}
-        </button>
-      </div>
+          Rp {Number(product.price || 0).toLocaleString('id-ID')}
+        </p>
 
-      {/* Baris 2: Harga & Kondisi Barang */}
-      <p className="text-sm mt-1 truncate">
-        <span className="font-bold text-gray-900">
-          Rp {product.price.toLocaleString('id-ID')}
-        </span>
-        <span className="text-gray-400 mx-1">·</span>
-        <span className="text-gray-500 text-xs">{product.condition}</span>
-      </p>
-
-      {/* Baris 3: Avatar & Nama Penjual */}
-      <div className="flex items-center gap-1.5 mt-1.5">
-        {product.sellerAvatar ? (
-          <img
-            src={product.sellerAvatar}
-            alt={product.store}
-            className="w-4 h-4 rounded-full object-cover border border-gray-200 shrink-0"
-          />
-        ) : (
-          <div className="w-4 h-4 rounded-full bg-teal-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
-            {product.store.charAt(0).toUpperCase()}
-          </div>
+        {/* Pill Kondisi */}
+        {product.condition && (
+          <span className="mt-1.5 inline-flex w-fit max-w-full items-center px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-[10px] font-medium truncate">
+            {product.condition}
+          </span>
         )}
-        <span className="text-xs text-gray-600 truncate">{product.store}</span>
-      </div>
 
-      {/* Baris 4: Tag Lokasi Singkat */}
-      <div className="flex items-center gap-1 text-[11px] text-gray-500 mt-1">
-        <svg className="w-3 h-3 text-gray-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        <span className="truncate">{formatShortLocation(product.location)}</span>
+        {/* Footer: Penjual & Titik COD */}
+        <div className="mt-auto pt-2.5 mt-2.5 border-t border-gray-100 space-y-1">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {product.sellerAvatar ? (
+              <img
+                src={product.sellerAvatar}
+                alt={product.store}
+                className="w-4 h-4 rounded-full object-cover border border-gray-200 shrink-0"
+              />
+            ) : (
+              <div className="w-4 h-4 rounded-full bg-gradient-to-br from-red-600 to-orange-500 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                {(product.store || 'L').charAt(0).toUpperCase()}
+              </div>
+            )}
+            <span className="text-[11px] font-medium text-gray-600 truncate">
+              {product.store}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 text-[11px] text-gray-500 min-w-0">
+            <MapPin className="w-3 h-3 text-orange-500 shrink-0" strokeWidth={2.3} />
+            <span className="truncate">{formatShortLocation(product.location)}</span>
+          </div>
+        </div>
       </div>
-    </div>
+    </article>
   );
 }

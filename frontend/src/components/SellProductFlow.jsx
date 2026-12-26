@@ -1,6 +1,33 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  ShieldAlert,
+  ShieldCheck,
+  Ban,
+  X,
+  Check,
+  CheckCircle2,
+  ArrowLeft,
+  MapPin,
+  Crosshair,
+  Search,
+  Plus,
+  Play,
+  ChevronRight,
+  ChevronUp,
+  ChevronDown,
+  MoreVertical,
+  RefreshCw,
+  Tag,
+  Handshake,
+  Sparkles,
+  Truck,
+  Globe,
+  Info,
+  Clock,
+  Package,
+} from 'lucide-react';
 
 const CONDITION_OPTIONS = [
   {
@@ -71,11 +98,12 @@ export default function SellProductFlow({
   // State foto (maksimal 3 slot)
   const [photoSlots, setPhotoSlots] = useState(() => {
     if (!isEditMode) return [null, null, null];
-    const imgs = Array.isArray(editProduct?.images) && editProduct.images.length > 0
-      ? editProduct.images
-      : editProduct?.image
-      ? [editProduct.image]
-      : [];
+    const imgs =
+      Array.isArray(editProduct?.images) && editProduct.images.length > 0
+        ? editProduct.images
+        : editProduct?.image
+        ? [editProduct.image]
+        : [];
     return [0, 1, 2].map((i) =>
       imgs[i] ? { file: null, previewUrl: imgs[i] } : null
     );
@@ -160,7 +188,9 @@ export default function SellProductFlow({
   const requestDeviceLocation = useCallback(() => {
     setIsGpsPromptOpen(false);
     if (!navigator.geolocation) {
-      setGpsStatusMsg('Perangkat tidak mendukung GPS. Silakan ketik alamat di kolom pencarian.');
+      setGpsStatusMsg(
+        'Perangkat tidak mendukung GPS. Silakan ketik alamat di kolom pencarian.'
+      );
       return;
     }
 
@@ -187,7 +217,8 @@ export default function SellProductFlow({
           if (revData?.display_name) {
             const addrParts = revData.display_name.split(',');
             currentTitle = addrParts[0]?.trim() || currentTitle;
-            currentSubtitle = addrParts.slice(1, 5).join(', ').trim() || currentSubtitle;
+            currentSubtitle =
+              addrParts.slice(1, 5).join(', ').trim() || currentSubtitle;
           }
         } catch {}
 
@@ -253,7 +284,7 @@ export default function SellProductFlow({
         setActiveMapPlace(currentPlace);
         setGpsStatusMsg('');
         setIsLocatingGps(false);
-        showToast('📍 Lokasi perangkat berhasil terdeteksi!');
+        showToast('Lokasi perangkat berhasil terdeteksi!');
       },
       () => {
         setIsLocatingGps(false);
@@ -279,7 +310,6 @@ export default function SellProductFlow({
     const cleanedQ = formatSmartPlaceQuery(rawQ);
     const parts = cleanedQ.split(',');
 
-    // Opsi utama: cari langsung nama tempat/alamat di database Google Maps
     const googleMapsDirectOption = {
       id: `gmaps-${cleanedQ.toLowerCase()}`,
       title: parts[0]?.trim() || cleanedQ,
@@ -330,8 +360,6 @@ export default function SellProductFlow({
           clientGeoCacheRef.current.set(cleanedQ.toLowerCase(), data.results);
           setSearchResults([googleMapsDirectOption, ...data.results]);
 
-          // Hanya pindahkan pin otomatis jika kandidatnya benar-benar cocok dengan kata kunci;
-          // jika tidak, pertahankan pencarian Google Maps langsung agar pin tidak meleset!
           const exactCandidate = data.results.find((item) => item.isExactMatch);
           setActiveMapPlace(exactCandidate || googleMapsDirectOption);
         }
@@ -377,7 +405,7 @@ export default function SellProductFlow({
     const file = e.target.files?.[0];
     if (!file) return;
     const isVideo = file.type && file.type.startsWith('video/');
-    const MAX_VIDEO_BYTES = 15 * 1024 * 1024; // 15 MB
+    const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
     if (isVideo && file.size > MAX_VIDEO_BYTES) {
       if (typeof showToast === 'function') {
         showToast('Ukuran video maksimal 15 MB.');
@@ -419,29 +447,29 @@ export default function SellProductFlow({
     e.preventDefault();
 
     if (!currentUser?.id_user) {
-      showToast('⚠️ Silakan login terlebih dahulu.');
+      showToast('Silakan login terlebih dahulu.');
       return;
     }
 
     const activePhotos = photoSlots.filter(Boolean);
     if (activePhotos.length === 0) {
-      showToast('⚠️ Tambahkan minimal 1 foto produk terlebih dahulu.');
+      showToast('Tambahkan minimal 1 foto produk terlebih dahulu.');
       return;
     }
 
     if (!title.trim()) {
-      showToast('⚠️ Judul daftar produk wajib diisi.');
+      showToast('Judul daftar produk wajib diisi.');
       return;
     }
 
     const finalPrice = priceMode === 'gratis' ? 0 : Number(priceDigits || 0);
     if (priceMode === 'dijual' && finalPrice <= 0) {
-      showToast('⚠️ Masukkan nominal harga jual atau pilih opsi Gratis.');
+      showToast('Masukkan nominal harga jual atau pilih opsi Gratis.');
       return;
     }
 
     if (useCod && !selectedLocation) {
-      showToast('⚠️ Harap pilih setidaknya satu opsi lokasi COD.');
+      showToast('Harap pilih setidaknya satu opsi lokasi COD.');
       return;
     }
 
@@ -509,13 +537,13 @@ export default function SellProductFlow({
           description: description.trim(),
           location: finalLocationText,
           image: uploadedImageUrl,
-            images: uploadedImageUrls,
+          images: uploadedImageUrls,
         };
 
         if (onSuccessEdited) {
           await onSuccessEdited(updatedObj);
         }
-        showToast('✓ Detail produk berhasil diperbarui!');
+        showToast('Detail produk berhasil diperbarui!');
         onClose();
         return;
       }
@@ -544,7 +572,7 @@ export default function SellProductFlow({
           description: finalDescription,
           location: finalLocationText,
           imageUrl: uploadedImageUrl,
-            imageUrls: uploadedImageUrls,
+          imageUrls: uploadedImageUrls,
           qrisImageUrl: '',
         }),
       });
@@ -564,7 +592,7 @@ export default function SellProductFlow({
         name: title.trim(),
         price: finalPrice,
         image: uploadedImageUrl,
-            images: uploadedImageUrls,
+        images: uploadedImageUrls,
         location: finalLocationText,
         condition,
         category: selectedCategory.main,
@@ -573,7 +601,7 @@ export default function SellProductFlow({
       });
       setStep('success');
     } catch (err) {
-      showToast('❌ ' + err.message);
+      showToast('Error: ' + err.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -584,58 +612,65 @@ export default function SellProductFlow({
   // =========================================================================
   if (step === 'rules') {
     return (
-      <div className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto">
-        <div className="bg-gradient-to-r from-red-600 to-orange-500 text-white px-4 py-4 sm:py-5 shrink-0">
-          <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl shrink-0">
-                ⚠️
+      <div className="fixed inset-0 z-50 bg-gray-50 flex flex-col overflow-y-auto">
+        <div className="relative overflow-hidden bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white px-4 py-5 shrink-0 shadow-md">
+          <div className="pointer-events-none absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/15 blur-2xl" />
+          <div className="relative max-w-2xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-6 h-6 text-white" strokeWidth={2.2} />
               </div>
               <div>
-                <h1 className="text-base sm:text-lg font-extrabold leading-tight">
+                <h1 className="text-base sm:text-lg font-extrabold leading-tight tracking-tight">
                   Peringatan Sebelum Upload Produk
                 </h1>
-                <p className="text-xs text-red-50 mt-0.5">
-                  Pastikan produkmu tidak melanggar aturan sebelum ditayangkan.
+                <p className="text-xs text-orange-50 mt-0.5">
+                  Pastikan produkmu mematuhi aturan transaksi aman Lapak CWE.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold cursor-pointer"
+              className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white transition active:scale-95 cursor-pointer shrink-0"
               aria-label="Tutup"
             >
-              ✕
+              <X className="w-5 h-5" strokeWidth={2.3} />
             </button>
           </div>
         </div>
 
-        <div className="border-b border-gray-200 bg-white sticky top-0 z-10">
+        <div className="border-b border-gray-200 bg-white/95 backdrop-blur-md sticky top-0 z-10">
           <div className="max-w-2xl mx-auto px-4 flex gap-6">
             <button
               type="button"
               onClick={() => setRulesTab('aman')}
-              className={`py-3.5 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
+              className={`relative py-3.5 text-xs sm:text-sm font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
                 rulesTab === 'aman'
-                  ? 'border-teal-600 text-teal-700'
-                  : 'border-transparent text-gray-500 hover:text-gray-800'
+                  ? 'text-orange-600'
+                  : 'text-gray-500 hover:text-gray-800'
               }`}
             >
-              <span>🛡️</span>
+              <ShieldCheck className="w-4 h-4" strokeWidth={2.2} />
               <span>Aturan Transaksi Aman</span>
+              {rulesTab === 'aman' && (
+                <span className="absolute bottom-0 inset-x-0 h-0.5 rounded-full bg-gradient-to-r from-red-600 to-orange-500" />
+              )}
             </button>
             <button
               type="button"
               onClick={() => setRulesTab('terlarang')}
-              className={`py-3.5 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
+              className={`relative py-3.5 text-xs sm:text-sm font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
                 rulesTab === 'terlarang'
-                  ? 'border-red-600 text-red-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-800'
+                  ? 'text-red-600'
+                  : 'text-gray-500 hover:text-gray-800'
               }`}
             >
-              <span>🚫</span>
+              <Ban className="w-4 h-4" strokeWidth={2.2} />
               <span>Barang Terlarang Dijual</span>
+              {rulesTab === 'terlarang' && (
+                <span className="absolute bottom-0 inset-x-0 h-0.5 rounded-full bg-red-600" />
+              )}
             </button>
           </div>
         </div>
@@ -643,9 +678,15 @@ export default function SellProductFlow({
         <div className="flex-1 max-w-2xl w-full mx-auto px-4 py-5 space-y-3.5">
           {rulesTab === 'aman' ? (
             <>
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 leading-relaxed">
-                <b>Penting:</b> Demi mencegah penipuan di lingkungan kampus,{' '}
-                <b>jangan memberikan nomor rekening, kode OTP, atau data pribadi ke sembarang orang.</b>
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200/90 text-xs sm:text-sm text-amber-950 leading-relaxed flex items-start gap-3">
+                <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" strokeWidth={2.2} />
+                <p>
+                  <b>Penting:</b> Demi mencegah penipuan di lingkungan kampus,{' '}
+                  <b>
+                    jangan memberikan nomor rekening, kode OTP, atau data pribadi ke
+                    sembarang orang.
+                  </b>
+                </p>
               </div>
 
               {[
@@ -657,7 +698,7 @@ export default function SellProductFlow({
                 {
                   no: 2,
                   title: 'Cek Barang Sebelum Bayar',
-                  desc: 'Periksa kondisi fisik, kelengkapan, dan fungsi barang secara langsung sebelum menyerahkan uang atau melakukan transfer.',
+                  desc: 'Periksa kondisi fisik, kelengkapan, dan fungsi barang secara langsung sebelum menyerahkan uang atau menyelesaikan transaksi.',
                 },
                 {
                   no: 3,
@@ -672,9 +713,9 @@ export default function SellProductFlow({
               ].map((rule) => (
                 <div
                   key={rule.no}
-                  className="p-4 rounded-2xl bg-gray-50 border border-gray-100 flex items-start gap-3.5"
+                  className="p-4 rounded-2xl bg-white border border-gray-200/80 shadow-2xs flex items-start gap-3.5"
                 >
-                  <div className="w-7 h-7 rounded-full bg-teal-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-red-600 to-orange-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                     {rule.no}
                   </div>
                   <div>
@@ -688,8 +729,12 @@ export default function SellProductFlow({
             </>
           ) : (
             <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-900">
-                Akun yang mengunggah barang terlarang di bawah ini akan otomatis diblokir oleh admin:
+              <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-900 flex items-start gap-3">
+                <Ban className="w-5 h-5 text-red-600 shrink-0 mt-0.5" strokeWidth={2.2} />
+                <p>
+                  Akun yang mengunggah barang terlarang di bawah ini dapat ditindak
+                  dan dihapus oleh Admin CS:
+                </p>
               </div>
               {[
                 'Senjata tajam, bahan peledak, atau benda berbahaya lainnya.',
@@ -700,9 +745,11 @@ export default function SellProductFlow({
               ].map((item, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 flex items-center gap-3 text-xs sm:text-sm text-gray-800"
+                  className="p-3.5 rounded-2xl bg-white border border-gray-200/80 shadow-2xs flex items-center gap-3 text-xs sm:text-sm text-gray-800"
                 >
-                  <span className="text-red-600 font-bold">✕</span>
+                  <span className="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <X className="w-3.5 h-3.5" strokeWidth={2.6} />
+                  </span>
                   <span>{item}</span>
                 </div>
               ))}
@@ -710,18 +757,19 @@ export default function SellProductFlow({
           )}
         </div>
 
-        <div className="sticky bottom-0 bg-white border-t border-gray-200 px-4 py-4">
+        <div className="sticky bottom-0 bg-white/95 backdrop-blur-md border-t border-gray-200/80 px-4 py-4 shadow-[0_-4px_20px_-8px_rgba(15,23,42,0.08)]">
           <div className="max-w-2xl mx-auto space-y-3">
             <label className="flex items-start gap-2.5 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={agreedRules}
                 onChange={(e) => setAgreedRules(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-teal-600 rounded cursor-pointer"
+                className="mt-0.5 w-4 h-4 accent-orange-600 rounded cursor-pointer"
               />
               <span className="text-xs text-gray-700 leading-relaxed">
-                Saya menjamin barang yang diunggah bukan termasuk <b>barang terlarang</b> dan
-                setuju mematuhi <b>aturan keamanan Lapak CWE</b>.
+                Saya menjamin barang yang diunggah bukan termasuk{' '}
+                <b>barang terlarang</b> dan setuju mematuhi{' '}
+                <b>aturan keamanan Lapak CWE</b>.
               </span>
             </label>
 
@@ -729,9 +777,9 @@ export default function SellProductFlow({
               type="button"
               disabled={!agreedRules}
               onClick={() => setStep('form')}
-              className={`w-full py-3.5 rounded-xl text-sm font-extrabold text-white transition ${
+              className={`w-full py-3.5 rounded-xl text-sm font-extrabold text-white transition active:scale-[0.99] ${
                 agreedRules
-                  ? 'bg-teal-600 hover:bg-teal-700 cursor-pointer shadow-xs'
+                  ? 'bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 cursor-pointer shadow-md shadow-orange-500/20'
                   : 'bg-gray-300 cursor-not-allowed'
               }`}
             >
@@ -747,8 +795,6 @@ export default function SellProductFlow({
   // LAYAR 3: LOKASI PERTEMUAN COD (GPS PERANGKAT + GOOGLE MAPS PRESISI)
   // =========================================================================
   if (step === 'location') {
-    // Prioritaskan mapQuery (alamat jalan lengkap / nama tempat Google Maps),
-    // gunakan koordinat mentah hanya untuk titik GPS perangkat / titik Overpass terdekat
     const mapQueryTarget =
       activeMapPlace?.mapQuery ||
       (activeMapPlace?.lat != null && activeMapPlace?.lon != null
@@ -759,62 +805,69 @@ export default function SellProductFlow({
     )}&z=17&output=embed`;
 
     return (
-      <div className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto">
-        <div className="sticky top-0 z-20 bg-white border-b border-gray-100">
-          <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+      <div className="fixed inset-0 z-50 bg-gray-50 flex flex-col overflow-y-auto">
+        <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.08)]">
+          <div className="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setStep('form')}
-                className="p-1.5 -ml-1.5 rounded-full hover:bg-gray-100 text-gray-800 cursor-pointer"
+                className="w-9 h-9 -ml-1.5 rounded-full hover:bg-orange-50 text-gray-800 hover:text-orange-600 flex items-center justify-center transition active:scale-95 cursor-pointer"
                 aria-label="Kembali"
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
+                <ArrowLeft className="w-5 h-5" strokeWidth={2.2} />
               </button>
-              <h1 className="text-lg font-extrabold text-gray-900">Lokasi pertemuan</h1>
+              <h1 className="text-base sm:text-lg font-extrabold text-gray-900">
+                Lokasi pertemuan
+              </h1>
             </div>
 
             <button
               type="button"
               onClick={() => setIsGpsPromptOpen(true)}
               disabled={isLocatingGps}
-              className="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3 py-1.5 rounded-full transition active:scale-95 cursor-pointer shrink-0 disabled:opacity-60"
             >
-              {isLocatingGps ? 'Mendeteksi...' : '📍 Lokasi Perangkat'}
+              {isLocatingGps ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" strokeWidth={2.3} />
+              ) : (
+                <Crosshair className="w-3.5 h-3.5" strokeWidth={2.3} />
+              )}
+              <span>{isLocatingGps ? 'Mendeteksi...' : 'Lokasi Saya'}</span>
             </button>
           </div>
 
-          <div className="max-w-2xl mx-auto px-4 pb-3">
+          <div className="max-w-2xl mx-auto px-4 pb-3.5">
             <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
-                🔍
-              </span>
+              <Search
+                className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={2.2}
+              />
               <input
                 type="text"
                 value={locationQuery}
                 onChange={(e) => setLocationQuery(e.target.value)}
-                placeholder="Cari alamat atau nama tempat (misal: Kampung Kecil Grand Wisata)..."
-                className="w-full bg-gray-100 rounded-xl pl-10 pr-9 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                placeholder="Cari alamat atau nama tempat (misal: Blok C Kampus / Grand Wisata)..."
+                className="w-full bg-gray-100 border border-transparent focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 rounded-xl pl-10 pr-9 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none transition"
               />
               {locationQuery && (
                 <button
                   type="button"
                   onClick={() => setLocationQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-xs font-bold cursor-pointer"
+                  aria-label="Hapus pencarian"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-300/80 hover:bg-gray-400 text-gray-700 flex items-center justify-center cursor-pointer"
                 >
-                  ✕
+                  <X className="w-3 h-3" strokeWidth={2.6} />
                 </button>
               )}
             </div>
           </div>
         </div>
 
-        <div className="max-w-2xl w-full mx-auto px-4 py-3 space-y-4 flex-1 pb-10">
+        <div className="max-w-2xl w-full mx-auto px-4 py-4 space-y-4 flex-1 pb-10">
           {activeMapPlace ? (
-            <div className="rounded-2xl overflow-hidden border border-gray-200 shadow-xs bg-gray-50">
-              <div className="relative h-52 sm:h-60 w-full bg-gray-200">
+            <div className="rounded-2xl overflow-hidden border border-gray-200/80 shadow-sm bg-white">
+              <div className="relative h-52 sm:h-64 w-full bg-gray-200">
                 <iframe
                   key={mapQueryTarget}
                   title="Peta Lokasi COD"
@@ -824,16 +877,17 @@ export default function SellProductFlow({
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
-              <div className="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-teal-700 uppercase tracking-wide">
-                    📍 Titik Pin Terpilih
+                  <p className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-600 uppercase tracking-wide">
+                    <MapPin className="w-3.5 h-3.5" strokeWidth={2.4} />
+                    Titik Pin Terpilih
                   </p>
                   <p className="text-sm font-extrabold text-gray-900 truncate mt-0.5">
                     {activeMapPlace.title}
                   </p>
                   {activeMapPlace.subtitle && (
-                    <p className="text-xs text-gray-500 truncate">
+                    <p className="text-xs text-gray-500 truncate mt-0.5">
                       {activeMapPlace.subtitle}
                     </p>
                   )}
@@ -844,39 +898,44 @@ export default function SellProductFlow({
                     setSelectedLocation(activeMapPlace);
                     setStep('form');
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shrink-0 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white text-xs font-extrabold shadow-xs shrink-0 transition active:scale-95 cursor-pointer"
                 >
                   Gunakan Lokasi Ini
                 </button>
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center space-y-2.5">
-              <div className="text-2xl">📍</div>
-              <p className="text-sm font-bold text-gray-900">
-                Belum ada titik lokasi dipilih
-              </p>
-              <p className="text-xs text-gray-500 max-w-sm mx-auto">
-                Nyalakan lokasi perangkat untuk melihat saran titik COD terdekat secara
-                otomatis, atau ketik alamat pada kolom pencarian di atas.
-              </p>
+            <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-7 text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center mx-auto">
+                <MapPin className="w-6 h-6" strokeWidth={2.2} />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-gray-900">
+                  Belum ada titik lokasi dipilih
+                </p>
+                <p className="text-xs text-gray-500 max-w-sm mx-auto mt-1 leading-relaxed">
+                  Nyalakan lokasi perangkat untuk melihat saran titik COD terdekat secara
+                  otomatis, atau ketik alamat pada kolom pencarian di atas.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={requestDeviceLocation}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white text-xs font-extrabold shadow-xs transition active:scale-95 cursor-pointer"
               >
+                <Crosshair className="w-3.5 h-3.5" strokeWidth={2.3} />
                 Nyalakan Lokasi Perangkat
               </button>
             </div>
           )}
 
           {gpsStatusMsg && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs text-amber-900">
+            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs text-amber-900">
               <span>{gpsStatusMsg}</span>
               <button
                 type="button"
                 onClick={requestDeviceLocation}
-                className="font-bold text-teal-700 underline shrink-0 cursor-pointer"
+                className="font-bold text-orange-700 hover:text-red-700 underline shrink-0 cursor-pointer"
               >
                 Coba Lagi
               </button>
@@ -893,14 +952,15 @@ export default function SellProductFlow({
                   : 'Ketik nama jalan/gedung atau nyalakan lokasi perangkat untuk memunculkan daftar.'}
               </p>
               {(isSearchingLoc || isLocatingGps) && (
-                <span className="text-[11px] font-semibold text-teal-700 animate-pulse">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-600">
+                  <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={2.4} />
                   Mencari...
                 </span>
               )}
             </div>
 
             {searchResults.length > 0 && (
-              <div className="divide-y divide-gray-100 border border-gray-200 rounded-2xl overflow-hidden bg-white">
+              <div className="divide-y divide-gray-100 border border-gray-200/80 rounded-2xl overflow-hidden bg-white shadow-2xs">
                 {searchResults.map((place) => {
                   const isSelected = activeMapPlace?.id === place.id;
                   return (
@@ -908,18 +968,20 @@ export default function SellProductFlow({
                       key={place.id}
                       onClick={() => setActiveMapPlace(place)}
                       className={`p-3.5 flex items-center justify-between gap-3 cursor-pointer transition ${
-                        isSelected ? 'bg-teal-50/70' : 'hover:bg-gray-50'
+                        isSelected ? 'bg-orange-50/75' : 'hover:bg-gray-50'
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           {place.isCurrentDevice && (
-                            <span className="px-1.5 py-0.5 rounded bg-teal-600 text-white text-[10px] font-bold shrink-0">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-red-600 to-orange-500 text-white text-[10px] font-bold shrink-0">
+                              <Crosshair className="w-2.5 h-2.5" strokeWidth={2.5} />
                               GPS Anda
                             </span>
                           )}
                           {place.isGoogleDirect && (
-                            <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold shrink-0">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-gray-900 text-white text-[10px] font-bold shrink-0">
+                              <Globe className="w-2.5 h-2.5" strokeWidth={2.5} />
                               Google Maps
                             </span>
                           )}
@@ -941,7 +1003,7 @@ export default function SellProductFlow({
                           setSelectedLocation(place);
                           setStep('form');
                         }}
-                        className="text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg shrink-0 cursor-pointer"
+                        className="text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3 py-1.5 rounded-xl shrink-0 transition active:scale-95 cursor-pointer"
                       >
                         Pilih
                       </button>
@@ -955,10 +1017,10 @@ export default function SellProductFlow({
 
         {/* POPUP IZIN AKTIFKAN LOKASI PERANGKAT */}
         {isGpsPromptOpen && (
-          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl">
-              <div className="w-14 h-14 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-3xl mx-auto">
-                📍
+          <div className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl border border-gray-100">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-orange-500 text-white flex items-center justify-center mx-auto shadow-md shadow-orange-500/25">
+                <Crosshair className="w-7 h-7" strokeWidth={2.2} />
               </div>
               <div>
                 <h2 className="text-lg font-extrabold text-gray-900">
@@ -973,14 +1035,14 @@ export default function SellProductFlow({
                 <button
                   type="button"
                   onClick={requestDeviceLocation}
-                  className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer shadow-xs"
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition active:scale-95 cursor-pointer"
                 >
                   Nyalakan Lokasi Sekarang
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsGpsPromptOpen(false)}
-                  className="w-full py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer"
+                  className="w-full py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition cursor-pointer"
                 >
                   Cari Alamat Manual Saja
                 </button>
@@ -993,54 +1055,74 @@ export default function SellProductFlow({
   }
 
   // =========================================================================
-  // LAYAR 4: TAMPILAN IKONIK "BERHASIL DIPASANG!"
+  // LAYAR 4: TAMPILAN "BERHASIL DIPASANG!"
   // =========================================================================
   if (step === 'success' && createdItem) {
+    const isVideoCover = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(
+      String(createdItem.image || '')
+    );
+
     return (
-      <div className="fixed inset-0 z-50 bg-white flex flex-col justify-between overflow-y-auto">
+      <div className="fixed inset-0 z-50 bg-gray-50 flex flex-col justify-between overflow-y-auto">
         <div className="max-w-2xl w-full mx-auto px-4 h-14 flex items-center justify-between">
           <button
             type="button"
             onClick={onClose}
-            className="p-2 -ml-2 text-gray-700 hover:bg-gray-100 rounded-full cursor-pointer"
+            className="w-9 h-9 -ml-1.5 text-gray-700 hover:bg-gray-200/70 rounded-full flex items-center justify-center transition cursor-pointer"
             aria-label="Tutup"
           >
-            ✕
+            <X className="w-5 h-5" strokeWidth={2.2} />
           </button>
-          <span className="text-gray-400 font-bold text-lg">⋮</span>
+          <MoreVertical className="w-5 h-5 text-gray-400" strokeWidth={2} />
         </div>
 
         <div className="max-w-md w-full mx-auto px-5 py-6 text-center space-y-6 my-auto">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">
+          <div className="space-y-2">
+            <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-red-600 to-orange-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-orange-500/25">
+              <CheckCircle2 className="w-9 h-9" strokeWidth={2.2} />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight pt-1">
               Berhasil dipasang!
             </h1>
-            <p className="text-sm text-gray-600 mt-1.5">
-              Jangkau lebih banyak orang, jual lebih cepat.
+            <p className="text-sm text-gray-600">
+              Jangkau lebih banyak mahasiswa, jual lebih cepat.
             </p>
           </div>
 
-          <div className="max-w-[230px] mx-auto bg-white rounded-2xl border border-gray-200 shadow-md overflow-hidden text-left">
+          <div className="max-w-[240px] mx-auto bg-white rounded-3xl border border-gray-200/80 shadow-md overflow-hidden text-left">
             <div className="aspect-square w-full bg-gray-100 overflow-hidden">
-              <img
-                src={createdItem.image}
-                alt={createdItem.name}
-                className="w-full h-full object-cover"
-              />
+              {isVideoCover ? (
+                <video
+                  src={createdItem.image}
+                  className="w-full h-full object-cover"
+                  muted
+                  playsInline
+                />
+              ) : (
+                <img
+                  src={createdItem.image}
+                  alt={createdItem.name}
+                  className="w-full h-full object-cover"
+                />
+              )}
             </div>
-            <div className="p-3.5">
+            <div className="p-3.5 space-y-1">
               <p className="text-sm font-bold text-gray-900 truncate">
                 {createdItem.name}
               </p>
-              <p className="text-base font-extrabold text-gray-900 mt-0.5">
+              <p className="text-base font-extrabold text-orange-600">
                 {createdItem.price === 0
                   ? 'Gratis'
                   : `Rp ${Number(createdItem.price).toLocaleString('id-ID')}`}
               </p>
+              <p className="inline-flex items-center gap-1 text-[11px] text-gray-500 truncate max-w-full">
+                <MapPin className="w-3 h-3 text-orange-500 shrink-0" strokeWidth={2.2} />
+                <span className="truncate">{createdItem.location}</span>
+              </p>
             </div>
           </div>
 
-          <div className="space-y-3 pt-2">
+          <div className="space-y-2.5 pt-2">
             <button
               type="button"
               onClick={() => {
@@ -1050,7 +1132,7 @@ export default function SellProductFlow({
                   onClose();
                 }
               }}
-              className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-xs cursor-pointer transition"
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white font-extrabold text-sm shadow-md shadow-orange-500/20 transition active:scale-[0.98] cursor-pointer"
             >
               Kelola daftar jualan
             </button>
@@ -1058,7 +1140,7 @@ export default function SellProductFlow({
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer"
+              className="w-full py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-200/70 transition cursor-pointer"
             >
               Kembali ke Beranda Jelajahi
             </button>
@@ -1078,19 +1160,19 @@ export default function SellProductFlow({
   // LAYAR 2: FORM TAMBAHKAN RINCIAN / EDIT PRODUK ANDA
   // =========================================================================
   return (
-    <div className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto">
-      <div className="sticky top-0 z-20 bg-white border-b border-gray-100">
-        <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+    <div className="fixed inset-0 z-50 bg-gray-50 flex flex-col overflow-y-auto">
+      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.08)]">
+        <div className="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 -ml-1.5 rounded-full hover:bg-gray-100 text-gray-800 font-bold cursor-pointer"
+              className="w-9 h-9 -ml-1.5 rounded-full hover:bg-orange-50 text-gray-800 hover:text-orange-600 flex items-center justify-center transition active:scale-95 cursor-pointer"
               aria-label="Tutup"
             >
-              ✕
+              <X className="w-5 h-5" strokeWidth={2.3} />
             </button>
-            <h1 className="text-lg font-extrabold text-gray-900">
+            <h1 className="text-base sm:text-lg font-extrabold text-gray-900">
               {isEditMode ? 'Edit Produk Anda' : 'Tambahkan rincian'}
             </h1>
           </div>
@@ -1099,9 +1181,10 @@ export default function SellProductFlow({
             <button
               type="button"
               onClick={() => setStep('rules')}
-              className="text-xs font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-200 px-3 py-1.5 rounded-full transition active:scale-95 cursor-pointer"
             >
-              ⚠️ Aturan
+              <ShieldAlert className="w-3.5 h-3.5 text-amber-700" strokeWidth={2.3} />
+              <span>Aturan</span>
             </button>
           )}
         </div>
@@ -1109,15 +1192,28 @@ export default function SellProductFlow({
 
       <form
         onSubmit={handleSubmitListing}
-        className="max-w-2xl w-full mx-auto px-4 py-5 pb-28 space-y-6"
+        className="max-w-2xl w-full mx-auto px-3.5 sm:px-4 py-5 pb-28 space-y-4"
       >
         {/* 1. Slot Upload Foto (3 Kotak) */}
-        <div>
+        <section className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-extrabold text-gray-900">
+              Foto / Video Produk
+            </p>
+            <span className="text-[11px] font-medium text-gray-400">
+              Maks. 3 media (Video ≤ 15 MB)
+            </span>
+          </div>
+
           <div className="grid grid-cols-3 gap-3">
             {photoSlots.map((slot, idx) => (
               <div
                 key={idx}
-                className="relative aspect-square rounded-xl border border-gray-300 bg-white overflow-hidden flex items-center justify-center group"
+                className={`relative aspect-square rounded-2xl overflow-hidden flex items-center justify-center transition ${
+                  slot
+                    ? 'border border-gray-200 bg-gray-100'
+                    : 'border-2 border-dashed border-gray-300 bg-gray-50/60 hover:border-orange-400 hover:bg-orange-50/40'
+                }`}
               >
                 {slot ? (
                   <>
@@ -1129,8 +1225,8 @@ export default function SellProductFlow({
                           muted
                           playsInline
                         />
-                        <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white text-lg">
-                          ▶
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/30">
+                          <Play className="w-6 h-6 text-white fill-white" strokeWidth={2} />
                         </span>
                       </div>
                     ) : (
@@ -1143,22 +1239,26 @@ export default function SellProductFlow({
                     <button
                       type="button"
                       onClick={() => handleRemoveSlot(idx)}
-                      className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 text-white text-xs flex items-center justify-center cursor-pointer"
-                      title="Hapus foto"
+                      className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/75 hover:bg-red-600 text-white flex items-center justify-center transition cursor-pointer"
+                      title="Hapus media"
+                      aria-label="Hapus media"
                     >
-                      ✕
+                      <X className="w-3.5 h-3.5" strokeWidth={2.5} />
                     </button>
                     {idx === 0 && (
-                      <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold">
+                      <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-gradient-to-r from-red-600 to-orange-500 text-white text-[10px] font-bold shadow-xs">
                         Utama
                       </span>
                     )}
                   </>
                 ) : (
-                  <label className="w-full h-full flex items-center justify-center cursor-pointer hover:bg-gray-50 transition">
-                    <div className="w-11 h-11 rounded-full border-2 border-gray-600 flex items-center justify-center text-gray-700 text-2xl font-light">
-                      +
+                  <label className="w-full h-full flex flex-col items-center justify-center gap-1 cursor-pointer text-gray-500 hover:text-orange-600 transition">
+                    <div className="w-10 h-10 rounded-full bg-white border border-gray-300 flex items-center justify-center shadow-2xs">
+                      <Plus className="w-5 h-5" strokeWidth={2.3} />
                     </div>
+                    <span className="text-[10px] font-semibold">
+                      {idx === 0 ? 'Cover' : 'Tambah'}
+                    </span>
                     <input
                       type="file"
                       accept="image/*,video/mp4,video/webm,video/quicktime"
@@ -1170,85 +1270,96 @@ export default function SellProductFlow({
               </div>
             ))}
           </div>
-          <p className="text-xs text-gray-500 mt-2">
-            Ga suka gambarnya? Klik ikon silang untuk mengganti atau unggah foto baru.
+
+          <p className="text-[11px] text-gray-500">
+            Kurang cocok dengan gambarnya? Tekan ikon silang untuk mengganti media.
           </p>
-        </div>
+        </section>
 
-        {/* 2. Kategori */}
-        <div className="space-y-2">
-          <label className="block text-sm font-bold text-gray-900">Kategori</label>
-          <button
-            type="button"
-            onClick={() => setIsCategoryModalOpen(true)}
-            className="w-full bg-gray-100 hover:bg-gray-200/70 rounded-xl px-4 py-3.5 flex items-center justify-between text-left cursor-pointer transition"
-          >
-            <span className="text-sm font-medium text-gray-900">
-              {selectedCategory.main} &gt;&gt; {selectedCategory.sub}
-            </span>
-            <span className="text-gray-500 font-bold">&rsaquo;</span>
-          </button>
-        </div>
-
-        {/* 3. Judul Daftar */}
-        <div className="space-y-2">
-          <label className="block text-sm font-bold text-gray-900">
-            Judul daftar
-          </label>
-          <input
-            type="text"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Contoh: Buku XAI / Kalkulator Scientific"
-            className="w-full bg-gray-100 rounded-xl px-4 py-3.5 text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
-          />
-        </div>
-
-        {/* 4. Kondisi */}
-        <div className="space-y-2">
-          <label className="block text-sm font-bold text-gray-900">Kondisi</label>
-          <button
-            type="button"
-            onClick={() => setIsConditionModalOpen(true)}
-            className="w-full bg-gray-100 hover:bg-gray-200/70 rounded-xl px-4 py-3.5 flex items-center justify-between text-left cursor-pointer transition"
-          >
-            <span className="text-sm font-medium text-gray-900">{condition}</span>
-            <span className="text-gray-500 font-bold">&rsaquo;</span>
-          </button>
-        </div>
-
-        {/* 5. Harga */}
-        <div className="space-y-3">
-          <label className="block text-sm font-bold text-gray-900">Harga</label>
-
-          <div className="flex items-center gap-2.5">
+        {/* 2. Kategori, Judul & Kondisi */}
+        <section className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs space-y-4">
+          <div className="space-y-1.5">
+            <label className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wide">
+              <Tag className="w-3.5 h-3.5 text-orange-500" strokeWidth={2.3} />
+              Kategori
+            </label>
             <button
               type="button"
-              onClick={() => setPriceMode('dijual')}
-              className={`px-5 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
-                priceMode === 'dijual'
-                  ? 'border-teal-600 bg-teal-50 text-teal-800'
-                  : 'border-gray-300 bg-white text-gray-700'
-              }`}
+              onClick={() => setIsCategoryModalOpen(true)}
+              className="w-full bg-gray-50 hover:bg-orange-50/50 border border-gray-200 hover:border-orange-300 rounded-xl px-4 py-3 flex items-center justify-between text-left cursor-pointer transition"
             >
-              Dijual
-            </button>
-            <button
-              type="button"
-              onClick={() => setPriceMode('gratis')}
-              className={`px-5 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
-                priceMode === 'gratis'
-                  ? 'border-teal-600 bg-teal-50 text-teal-800'
-                  : 'border-gray-300 bg-white text-gray-700'
-              }`}
-            >
-              Gratis
+              <span className="text-sm font-semibold text-gray-900 truncate pr-2">
+                {selectedCategory.main}{' '}
+                <span className="text-gray-400 font-normal">
+                  · {selectedCategory.sub}
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={2.3} />
             </button>
           </div>
 
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide">
+              Judul daftar
+            </label>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Contoh: Buku XAI / Kalkulator Scientific"
+              className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 rounded-xl px-4 py-3 text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none transition"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wide">
+              <Package className="w-3.5 h-3.5 text-orange-500" strokeWidth={2.3} />
+              Kondisi
+            </label>
+            <button
+              type="button"
+              onClick={() => setIsConditionModalOpen(true)}
+              className="w-full bg-gray-50 hover:bg-orange-50/50 border border-gray-200 hover:border-orange-300 rounded-xl px-4 py-3 flex items-center justify-between text-left cursor-pointer transition"
+            >
+              <span className="text-sm font-semibold text-gray-900">{condition}</span>
+              <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={2.3} />
+            </button>
+          </div>
+        </section>
+
+        {/* 3. Harga & Saran Harga */}
+        <section className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-sm font-extrabold text-gray-900">Harga</label>
+            <div className="inline-flex items-center bg-gray-100 rounded-full p-1">
+              <button
+                type="button"
+                onClick={() => setPriceMode('dijual')}
+                className={`px-4 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                  priceMode === 'dijual'
+                    ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Dijual
+              </button>
+              <button
+                type="button"
+                onClick={() => setPriceMode('gratis')}
+                className={`px-4 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                  priceMode === 'gratis'
+                    ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Gratis
+              </button>
+            </div>
+          </div>
+
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-700">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-gray-500">
               Rp
             </span>
             <input
@@ -1258,26 +1369,28 @@ export default function SellProductFlow({
               value={formattedPriceDisplay}
               onChange={handlePriceInputChange}
               placeholder="50.000"
-              className="w-full bg-gray-100 rounded-xl pl-11 pr-4 py-3.5 text-sm font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:opacity-60"
+              className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 rounded-xl pl-11 pr-4 py-3 text-base font-extrabold text-gray-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-60 transition"
             />
           </div>
 
           {!isEditMode && priceMode === 'dijual' && (
             <div className="space-y-2.5 pt-1">
-              <p className="text-xs text-gray-700">
-                <span className="font-bold text-teal-700">
+              <p className="inline-flex items-center gap-1.5 text-xs text-gray-700 flex-wrap">
+                <Sparkles className="w-3.5 h-3.5 text-orange-500 shrink-0" strokeWidth={2.2} />
+                <span className="font-bold text-orange-600">
                   Disarankan: Rp {suggestedPrice.toLocaleString('id-ID')}.
-                </span>{' '}
-                Barang serupa di Lapak CWE:
+                </span>
+                <span>Barang serupa di Lapak CWE:</span>
               </p>
 
               {fallbackSimilar.length > 0 && (
-                <div className="flex gap-2.5 overflow-x-auto pb-1">
+                <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
                   {fallbackSimilar.map((sim) => (
-                    <div
+                    <button
+                      type="button"
                       key={sim.id}
                       onClick={() => setPriceDigits(String(Number(sim.price || 0)))}
-                      className="relative w-24 h-24 rounded-xl overflow-hidden border border-gray-200 shrink-0 cursor-pointer group"
+                      className="relative w-24 h-24 rounded-xl overflow-hidden border border-gray-200 hover:border-orange-400 shrink-0 cursor-pointer group transition"
                       title="Klik untuk samakan harga"
                     >
                       <img
@@ -1285,72 +1398,84 @@ export default function SellProductFlow({
                         alt={sim.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition"
                       />
-                      <div className="absolute inset-x-0 bottom-0 bg-black/75 text-white text-[10px] font-bold px-1.5 py-1 truncate">
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-black/30 text-white text-[10px] font-bold px-1.5 py-1 truncate">
                         Rp{Number(sim.price || 0).toLocaleString('id-ID')}
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* 6. Pra-pesan Toggle */}
-        <div className="pt-2 border-t border-gray-100 flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold text-gray-900">Pra-pesan</p>
-            <p className="text-xs text-gray-500 mt-1">
-              Iklankan sekarang, kirim ke pembeli setelah barang tersedia.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsPreOrder((prev) => !prev)}
-            className={`w-12 h-6 rounded-full transition p-0.5 shrink-0 cursor-pointer ${
-              isPreOrder ? 'bg-teal-600' : 'bg-gray-300'
-            }`}
-          >
-            <div
-              className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                isPreOrder ? 'translate-x-6' : 'translate-x-0'
+        {/* 4. Pra-pesan & Deskripsi */}
+        <section className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs space-y-4">
+          <div className="flex items-start justify-between gap-4 pb-3 border-b border-gray-100">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-sm font-bold text-gray-900">
+                <Clock className="w-4 h-4 text-orange-500" strokeWidth={2.2} />
+                Pra-pesan
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                Iklankan sekarang, serahkan ke pembeli setelah barang tersedia.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsPreOrder((prev) => !prev)}
+              aria-label="Toggle pra-pesan"
+              className={`w-12 h-6 rounded-full transition p-0.5 shrink-0 cursor-pointer ${
+                isPreOrder
+                  ? 'bg-gradient-to-r from-red-600 to-orange-500'
+                  : 'bg-gray-300'
               }`}
+            >
+              <div
+                className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                  isPreOrder ? 'translate-x-6' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-sm font-bold text-gray-900">
+              Deskripsi (Pilihan)
+            </label>
+            <textarea
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Ceritakan detail barang, minus pemakaian, atau kelengkapan..."
+              className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 rounded-xl p-3.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none transition"
             />
-          </button>
-        </div>
+          </div>
+        </section>
 
-        {/* 7. Deskripsi (Pilihan) */}
-        <div className="space-y-2">
-          <label className="block text-sm font-bold text-gray-900">
-            Deskripsi (Pilihan)
-          </label>
-          <textarea
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Ceritakan detail barang, minus pemakaian, atau kelengkapan..."
-            className="w-full bg-gray-100 rounded-xl p-4 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
-          />
-        </div>
-
-        {/* 8. Bagian Opsional */}
-        <div className="pt-3 border-t border-gray-100 space-y-4">
+        {/* 5. Bagian Opsional */}
+        <section className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs space-y-3.5">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-gray-900">Opsional</h2>
+            <h2 className="text-sm font-extrabold text-gray-900">Opsional</h2>
             <button
               type="button"
               onClick={() => setShowOptional((prev) => !prev)}
-              className="text-xs font-bold text-teal-700 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-red-600 cursor-pointer"
             >
-              {showOptional ? 'Menyembunyikan ▲' : 'Tampilkan ▼'}
+              <span>{showOptional ? 'Sembunyikan' : 'Tampilkan'}</span>
+              {showOptional ? (
+                <ChevronUp className="w-4 h-4" strokeWidth={2.3} />
+              ) : (
+                <ChevronDown className="w-4 h-4" strokeWidth={2.3} />
+              )}
             </button>
           </div>
 
           {showOptional && (
-            <div className="space-y-4">
-              <p className="text-xs text-gray-500 leading-relaxed">
-                Dengan informasi ini, pembeli dapat menemukan produk Anda lebih cepat dan
-                mengetahui detail produk dengan jelas.
+            <div className="space-y-3.5 pt-1 border-t border-gray-100">
+              <p className="text-xs text-gray-500 leading-relaxed pt-2">
+                Dengan informasi ini, pembeli dapat menemukan produk Anda lebih cepat
+                dan memahami ketersediaan stok dengan jelas.
               </p>
 
               <label className="flex items-start justify-between gap-3 cursor-pointer">
@@ -1366,58 +1491,62 @@ export default function SellProductFlow({
                   type="checkbox"
                   checked={hasMultipleStock}
                   onChange={(e) => setHasMultipleStock(e.target.checked)}
-                  className="mt-1 w-5 h-5 accent-teal-600 rounded-full cursor-pointer"
+                  className="mt-1 w-5 h-5 accent-orange-600 rounded cursor-pointer shrink-0"
                 />
               </label>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* 9. Metode Kesepakatan (COD & Maps) */}
-        <div className="pt-3 border-t border-gray-100 space-y-4">
+        {/* 6. Metode Kesepakatan (COD & Maps) */}
+        <section className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs space-y-4">
           <div>
-            <h2 className="text-base font-extrabold text-gray-900">
+            <h2 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-gray-900">
+              <Handshake className="w-4 h-4 text-orange-500" strokeWidth={2.2} />
               Metode kesepakatan
             </h2>
             <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-              Utamakan pertemuan langsung (COD) di tempat umum yang ramai untuk mengecek
-              kondisi barang bersama.
+              Utamakan pertemuan langsung (COD) di tempat umum yang ramai untuk
+              mengecek kondisi barang bersama.
             </p>
           </div>
 
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-gray-900">COD</span>
+          <div className="space-y-2.5 pt-1 border-t border-gray-100">
+            <label className="flex items-center justify-between pt-2 cursor-pointer">
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-gray-900">
+                <MapPin className="w-4 h-4 text-orange-500" strokeWidth={2.2} />
+                COD
+              </span>
               <input
                 type="checkbox"
                 checked={useCod}
                 onChange={(e) => setUseCod(e.target.checked)}
-                className="w-5 h-5 accent-teal-600 rounded cursor-pointer"
+                className="w-5 h-5 accent-orange-600 rounded cursor-pointer"
               />
-            </div>
+            </label>
 
             {useCod && (
               <>
                 <button
                   type="button"
                   onClick={handleOpenLocationPicker}
-                  className={`w-full rounded-xl px-4 py-3.5 flex items-center justify-between text-left border transition cursor-pointer ${
+                  className={`w-full rounded-xl px-4 py-3 flex items-center justify-between text-left border transition cursor-pointer ${
                     selectedLocation
-                      ? 'bg-gray-100 border-gray-200 text-gray-900'
-                      : 'bg-gray-50 border-red-400 text-gray-500'
+                      ? 'bg-orange-50/40 border-orange-200 text-gray-900 hover:bg-orange-50/80'
+                      : 'bg-red-50/40 border-red-300 text-gray-600 hover:bg-red-50/70'
                   }`}
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 pr-2">
                     <p className="text-sm font-semibold truncate">
-                      {selectedLocation ? selectedLocation.title : 'Tambahkan Lokasi'}
+                      {selectedLocation ? selectedLocation.title : 'Tambahkan Lokasi COD'}
                     </p>
                     {selectedLocation?.subtitle && (
-                      <p className="text-[11px] text-gray-500 truncate">
+                      <p className="text-[11px] text-gray-500 truncate mt-0.5">
                         {selectedLocation.subtitle}
                       </p>
                     )}
                   </div>
-                  <span className="text-gray-500 font-bold ml-2">&rsaquo;</span>
+                  <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={2.3} />
                 </button>
 
                 {selectedLocation ? (
@@ -1443,30 +1572,38 @@ export default function SellProductFlow({
             )}
           </div>
 
-          <label className="flex items-center justify-between pt-2 cursor-pointer">
-            <span className="text-sm font-bold text-gray-900">Opsi pengiriman</span>
+          <label className="flex items-center justify-between pt-3 border-t border-gray-100 cursor-pointer">
+            <span className="inline-flex items-center gap-2 text-sm font-bold text-gray-900">
+              <Truck className="w-4 h-4 text-gray-500" strokeWidth={2.2} />
+              Opsi pengiriman
+            </span>
             <input
               type="checkbox"
               checked={useShipping}
               onChange={(e) => setUseShipping(e.target.checked)}
-              className="w-5 h-5 accent-teal-600 rounded cursor-pointer"
+              className="w-5 h-5 accent-orange-600 rounded cursor-pointer"
             />
           </label>
-        </div>
+        </section>
 
         {/* Sticky Bottom Submit Button */}
-        <div className="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 px-4 py-3.5 z-30">
+        <div className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200/80 px-4 py-3.5 z-30 shadow-[0_-4px_20px_-8px_rgba(15,23,42,0.08)]">
           <div className="max-w-2xl mx-auto">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 text-white font-extrabold text-sm shadow-xs cursor-pointer transition"
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 disabled:opacity-60 text-white font-extrabold text-sm shadow-md shadow-orange-500/20 inline-flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
             >
-              {isSubmitting
-                ? 'Menyimpan...'
-                : isEditMode
-                ? 'Simpan Detail'
-                : 'Daftarkan!'}
+              {isSubmitting && (
+                <RefreshCw className="w-4 h-4 animate-spin" strokeWidth={2.4} />
+              )}
+              <span>
+                {isSubmitting
+                  ? 'Menyimpan...'
+                  : isEditMode
+                  ? 'Simpan Detail'
+                  : 'Daftarkan!'}
+              </span>
             </button>
           </div>
         </div>
@@ -1474,18 +1611,25 @@ export default function SellProductFlow({
 
       {/* BOTTOM-SHEET MODAL: PILIH KONDISI BARANG */}
       {isConditionModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center">
-          <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+        <div
+          onClick={() => setIsConditionModalOpen(false)}
+          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[85vh] overflow-y-auto shadow-2xl"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <button
                 type="button"
                 onClick={() => setIsConditionModalOpen(false)}
-                className="p-1 text-gray-700 font-bold cursor-pointer"
+                className="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-700 flex items-center justify-center cursor-pointer"
+                aria-label="Tutup"
               >
-                ✕
+                <X className="w-5 h-5" strokeWidth={2.2} />
               </button>
               <h3 className="text-base font-extrabold text-gray-900">Kondisi</h3>
-              <span className="w-6" />
+              <span className="w-8" />
             </div>
 
             <div className="divide-y divide-gray-100">
@@ -1499,7 +1643,9 @@ export default function SellProductFlow({
                       setCondition(opt.value);
                       setIsConditionModalOpen(false);
                     }}
-                    className="w-full py-3.5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-gray-50 px-1 rounded-lg"
+                    className={`w-full py-3.5 px-2 rounded-xl flex items-center justify-between gap-4 text-left cursor-pointer transition ${
+                      active ? 'bg-orange-50/70' : 'hover:bg-gray-50'
+                    }`}
                   >
                     <div>
                       <p className="text-sm font-bold text-gray-900">{opt.value}</p>
@@ -1508,12 +1654,12 @@ export default function SellProductFlow({
                       </p>
                     </div>
                     <div
-                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                        active ? 'border-teal-600' : 'border-gray-400'
+                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
+                        active ? 'border-orange-500' : 'border-gray-300'
                       }`}
                     >
                       {active && (
-                        <div className="w-2.5 h-2.5 rounded-full bg-teal-600" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-red-600 to-orange-500" />
                       )}
                     </div>
                   </button>
@@ -1526,38 +1672,61 @@ export default function SellProductFlow({
 
       {/* BOTTOM-SHEET MODAL: PILIH KATEGORI */}
       {isCategoryModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center">
-          <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+        <div
+          onClick={() => setIsCategoryModalOpen(false)}
+          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[85vh] overflow-y-auto shadow-2xl"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <button
                 type="button"
                 onClick={() => setIsCategoryModalOpen(false)}
-                className="p-1 text-gray-700 font-bold cursor-pointer"
+                className="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-700 flex items-center justify-center cursor-pointer"
+                aria-label="Tutup"
               >
-                ✕
+                <X className="w-5 h-5" strokeWidth={2.2} />
               </button>
-              <h3 className="text-base font-extrabold text-gray-900">Pilih Kategori</h3>
-              <span className="w-6" />
+              <h3 className="text-base font-extrabold text-gray-900">
+                Pilih Kategori
+              </h3>
+              <span className="w-8" />
             </div>
 
             <div className="divide-y divide-gray-100">
-              {CATEGORY_OPTIONS.map((cat) => (
-                <button
-                  key={cat.main}
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory(cat);
-                    setIsCategoryModalOpen(false);
-                  }}
-                  className="w-full py-3.5 flex items-center justify-between text-left hover:bg-gray-50 px-1 rounded-lg cursor-pointer"
-                >
-                  <div>
-                    <p className="text-sm font-bold text-gray-900">{cat.main}</p>
-                    <p className="text-xs text-gray-500">{cat.sub}</p>
-                  </div>
-                  <span className="text-teal-700 font-bold text-xs">Pilih</span>
-                </button>
-              ))}
+              {CATEGORY_OPTIONS.map((cat) => {
+                const active = selectedCategory.main === cat.main;
+                return (
+                  <button
+                    key={cat.main}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      setIsCategoryModalOpen(false);
+                    }}
+                    className={`w-full py-3.5 px-2.5 rounded-xl flex items-center justify-between text-left transition cursor-pointer ${
+                      active ? 'bg-orange-50/75' : 'hover:bg-gray-50'
+                    }`}
+                  >
+                    <div className="min-w-0 pr-3">
+                      <p className="text-sm font-bold text-gray-900">{cat.main}</p>
+                      <p className="text-xs text-gray-500 truncate">{cat.sub}</p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 text-xs font-bold shrink-0 px-2.5 py-1 rounded-full ${
+                        active
+                          ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white'
+                          : 'text-orange-600 bg-orange-50'
+                      }`}
+                    >
+                      {active && <Check className="w-3 h-3" strokeWidth={2.8} />}
+                      {active ? 'Dipilih' : 'Pilih'}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

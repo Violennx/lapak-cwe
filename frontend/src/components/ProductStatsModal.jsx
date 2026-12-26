@@ -1,6 +1,21 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import {
+  ArrowLeft,
+  Info,
+  Eye,
+  MousePointerClick,
+  MessageCircle,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  Image as ImageIcon,
+  Type,
+  TrendingUp,
+  BarChart3,
+  Calendar,
+} from 'lucide-react';
 
 export default function ProductStatsModal({ isOpen, onClose, product }) {
   const [range, setRange] = useState('7d');
@@ -20,10 +35,14 @@ export default function ProductStatsModal({ isOpen, onClose, product }) {
   const recentDates = Array.from({ length: 6 }, (_, idx) => {
     const d = new Date();
     d.setDate(d.getDate() - (idx + 1));
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
     return {
-      value: d.toISOString().split('T')[0],
+      value: `${y}-${m}-${day}`,
       label: d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }),
     };
+
   });
 
   const rangeOptions = [
@@ -55,7 +74,6 @@ export default function ProductStatsModal({ isOpen, onClose, product }) {
           setStats({
             impressions: data.impressions ?? 0,
             clicks: data.clicks ?? 0,
-            chats: data.clicks ?? 0,
             chats: data.chats ?? 0,
             chartData: Array.isArray(data.chartData) ? data.chartData : [],
             updatedAt: data.updatedAt || '',
@@ -86,263 +104,342 @@ export default function ProductStatsModal({ isOpen, onClose, product }) {
       : '0.0';
 
   return (
-    <div className="fixed inset-0 z-50 bg-white overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-gray-50 overflow-y-auto">
       {/* Header Top Bar */}
-      <div className="sticky top-0 z-20 bg-white border-b border-gray-100">
-        <div className="max-w-2xl mx-auto px-4 h-14 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 -ml-1.5 rounded-full hover:bg-gray-100 text-gray-800 cursor-pointer"
-            aria-label="Kembali"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <h1 className="text-lg font-extrabold text-gray-900">Rincian Iklan</h1>
-        </div>
-      </div>
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.08)]">
+        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 -ml-2 rounded-xl hover:bg-orange-50 text-gray-800 hover:text-orange-600 transition active:scale-95 cursor-pointer"
+              aria-label="Kembali"
+            >
+              <ArrowLeft className="w-5 h-5" strokeWidth={2.2} />
+            </button>
+            <h1 className="text-base sm:text-lg font-extrabold text-gray-900 tracking-tight truncate">
+              Rincian Iklan
+            </h1>
+          </div>
 
-      <div className="max-w-2xl mx-auto px-4 py-4 pb-16 space-y-6">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200/80 text-orange-700 text-[11px] font-bold shrink-0">
+            <BarChart3 className="w-3.5 h-3.5" strokeWidth={2.2} />
+            CTR {ctrRate}%
+          </span>
+        </div>
+      </header>
+
+      <main className="max-w-3xl mx-auto px-4 py-5 pb-16 space-y-5 animate-fade-up">
         {/* Ringkasan Produk */}
-        <div className="flex items-center gap-3.5 pb-4 border-b border-gray-100">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="w-14 h-14 rounded-lg object-cover bg-gray-100 shrink-0 border border-gray-200"
-          />
-          <div className="min-w-0">
-            <p className="text-base font-bold text-gray-900 truncate">{product.name}</p>
-            <p className="text-sm text-gray-600 mt-0.5">
+        <section className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-xs flex items-center gap-3.5">
+                    {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(product.image || '')) ? (
+            <video
+              src={product.image}
+              className="w-16 h-16 rounded-xl object-cover bg-gray-100 shrink-0 border border-gray-200"
+              muted
+              playsInline
+            />
+          ) : (
+            <img
+              src={product.image}
+              alt={product.name}
+              className="w-16 h-16 rounded-xl object-cover bg-gray-100 shrink-0 border border-gray-200"
+            />
+          )}
+
+          <div className="min-w-0 flex-1">
+            <p className="text-sm sm:text-base font-bold text-gray-900 truncate">
+              {product.name}
+            </p>
+            <p className="text-sm font-extrabold text-orange-600 mt-0.5">
               Rp {Number(product.price || 0).toLocaleString('id-ID')}
             </p>
           </div>
-        </div>
+        </section>
 
-        {/* Judul Rentang Waktu & Timestamp */}
-        <div>
-          <h2 className="text-xl font-extrabold text-gray-900">
-            {currentRangeObj.title}
-          </h2>
-          <p className="text-xs text-gray-500 mt-1 flex items-center gap-1.5">
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full border border-gray-400 text-[10px] font-bold">
-              i
-            </span>
-            <span>
-              Terakhir dimutakhirkan {stats.updatedAt || 'baru saja'}
-            </span>
-          </p>
-        </div>
-
-        {/* 3 Metrik Utama: Impresi > Klik > Obrolan */}
-        <div className="grid grid-cols-5 items-center text-center py-2">
-          <div className="col-span-1 flex flex-col items-center">
-            <svg className="w-5 h-5 text-gray-600 mb-1.5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-            </svg>
-            <span className="text-2xl font-extrabold text-gray-900">
-              {loading ? '...' : stats.impressions}
-            </span>
-            <span className="text-xs text-gray-500 mt-1">Impresi</span>
-          </div>
-
-          <div className="col-span-1 text-gray-300 font-bold text-lg">&rsaquo;</div>
-
-          <div className="col-span-1 flex flex-col items-center">
-            <svg className="w-5 h-5 text-gray-600 mb-1.5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5" />
-            </svg>
-            <span className="text-2xl font-extrabold text-gray-900">
-              {loading ? '...' : stats.clicks}
-            </span>
-            <span className="text-xs text-gray-500 mt-1">Klik</span>
-          </div>
-
-          <div className="col-span-1 text-gray-300 font-bold text-lg">&rsaquo;</div>
-
-          <div className="col-span-1 flex flex-col items-center">
-            <svg className="w-5 h-5 text-gray-600 mb-1.5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-            </svg>
-            <span className="text-2xl font-extrabold text-gray-900">
-              {loading ? '...' : stats.chats}
-            </span>
-            <span className="text-xs text-gray-500 mt-1">Obrolan</span>
-          </div>
-        </div>
-
-        {/* Tombol Apa artinya ini? */}
-        <div className="text-center">
-          <button
-            type="button"
-            onClick={() => setShowMeaning((prev) => !prev)}
-            className="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
-          >
-            <span>Apa artinya ini?</span>
-            <span className="text-[10px]">{showMeaning ? '▲' : '▼'}</span>
-          </button>
-
-          {showMeaning && (
-            <div className="mt-3 p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-left text-xs text-gray-600 space-y-1.5">
-              <p><b>Impresi:</b> Jumlah kali iklan barangmu tampil di beranda mahasiswa lain.</p>
-              <p><b>Klik:</b> Jumlah kali mahasiswa membuka halaman detail iklan ini (Rasio Klik / CTR: <b>{ctrRate}%</b>).</p>
-              <p><b>Obrolan:</b> Jumlah calon pembeli yang memulai chat negosiasi untuk barang ini.</p>
+        {/* Kartu Statistik & Grafik Utama */}
+        <section className="bg-white border border-gray-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs space-y-5">
+          {/* Judul Rentang Waktu & Timestamp */}
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight">
+                {currentRangeObj.title}
+              </h2>
+              <p className="text-xs text-gray-500 mt-1 flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 text-gray-400 shrink-0" strokeWidth={2.2} />
+                <span>
+                  Terakhir dimutakhirkan {stats.updatedAt || 'baru saja'}
+                </span>
+              </p>
             </div>
-          )}
-        </div>
-
-        {/* Status Performa Iklan */}
-        <div className="py-3.5 border-y border-gray-200 text-sm text-gray-700">
-          {stats.clicks > 0
-            ? `Iklan Anda menarik perhatian dengan rasio klik ${ctrRate}%! Pertahankan respons chat yang cepat.`
-            : 'Iklan Anda sudah aktif tayang di Lapak CWE, ikuti saran di bawah untuk meningkatkan klik pembeli!'}
-        </div>
-
-        {/* Filter Pill Impresi / Klik & Dropdown Rentang Waktu */}
-        <div className="flex items-center justify-between gap-2 relative">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveMetric('impressions')}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
-                activeMetric === 'impressions'
-                  ? 'border-teal-600 bg-teal-50 text-teal-800'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              Impresi
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveMetric('clicks')}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
-                activeMetric === 'clicks'
-                  ? 'border-teal-600 bg-teal-50 text-teal-800'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              Klik
-            </button>
           </div>
 
-          {/* Dropdown Rentang Hari */}
-          <div className="relative">
+          {/* 3 Metrik Utama: Impresi > Klik > Obrolan */}
+          <div className="flex items-center justify-between gap-1.5 sm:gap-3">
+            <div className="flex-1 min-w-0 bg-gray-50/90 border border-gray-200/70 rounded-2xl py-3.5 px-2 text-center flex flex-col items-center">
+              <div className="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-1.5">
+                <Eye className="w-4 h-4" strokeWidth={2.2} />
+              </div>
+              <span className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-none">
+                {loading ? '...' : stats.impressions}
+              </span>
+              <span className="text-[11px] font-semibold text-gray-500 mt-1.5">
+                Impresi
+              </span>
+            </div>
+
+            <ChevronRight
+              className="w-4 h-4 text-gray-300 shrink-0"
+              strokeWidth={2.5}
+            />
+
+            <div className="flex-1 min-w-0 bg-gray-50/90 border border-gray-200/70 rounded-2xl py-3.5 px-2 text-center flex flex-col items-center">
+              <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-1.5">
+                <MousePointerClick className="w-4 h-4" strokeWidth={2.2} />
+              </div>
+              <span className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-none">
+                {loading ? '...' : stats.clicks}
+              </span>
+              <span className="text-[11px] font-semibold text-gray-500 mt-1.5">
+                Klik
+              </span>
+            </div>
+
+            <ChevronRight
+              className="w-4 h-4 text-gray-300 shrink-0"
+              strokeWidth={2.5}
+            />
+
+            <div className="flex-1 min-w-0 bg-gray-50/90 border border-gray-200/70 rounded-2xl py-3.5 px-2 text-center flex flex-col items-center">
+              <div className="w-8 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center mb-1.5">
+                <MessageCircle className="w-4 h-4" strokeWidth={2.2} />
+              </div>
+              <span className="text-xl sm:text-2xl font-extrabold text-gray-900 leading-none">
+                {loading ? '...' : stats.chats}
+              </span>
+              <span className="text-[11px] font-semibold text-gray-500 mt-1.5">
+                Obrolan
+              </span>
+            </div>
+          </div>
+
+          {/* Toggle Penjelasan Metrik */}
+          <div className="text-center">
             <button
               type="button"
-              onClick={() => setIsDropdownOpen((prev) => !prev)}
-              className="text-xs font-bold text-teal-700 flex items-center gap-1 py-1.5 px-2 rounded-lg hover:bg-teal-50 cursor-pointer"
+              onClick={() => setShowMeaning((prev) => !prev)}
+              className="text-xs font-bold text-orange-600 hover:text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer transition"
             >
-              <span>{currentRangeObj.label}</span>
-              <span className="text-[10px]">▼</span>
+              <span>Apa artinya ini?</span>
+              {showMeaning ? (
+                <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.4} />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.4} />
+              )}
             </button>
 
-            {isDropdownOpen && (
-              <div className="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-30 max-h-72 overflow-y-auto">
-                {rangeOptions.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      setRange(opt.value);
-                      setIsDropdownOpen(false);
-                    }}
-                    className={`w-full text-left px-4 py-2 text-xs hover:bg-gray-50 cursor-pointer ${
-                      range === opt.value
-                        ? 'font-bold text-teal-700 bg-teal-50/60'
-                        : 'text-gray-700'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+            {showMeaning && (
+              <div className="mt-3 p-3.5 rounded-2xl bg-orange-50/60 border border-orange-200/80 text-left text-xs text-gray-700 space-y-1.5 leading-relaxed">
+                <p>
+                  <b className="text-gray-900">Impresi:</b> Jumlah kali iklan barangmu tampil di beranda mahasiswa lain.
+                </p>
+                <p>
+                  <b className="text-gray-900">Klik:</b> Jumlah kali mahasiswa membuka halaman detail iklan ini (Rasio Klik / CTR:{' '}
+                  <b className="text-orange-700">{ctrRate}%</b>).
+                </p>
+                <p>
+                  <b className="text-gray-900">Obrolan:</b> Jumlah calon pembeli yang memulai chat negosiasi untuk barang ini.
+                </p>
               </div>
             )}
           </div>
-        </div>
 
-        {/* Grafik Batang Harian */}
-        <div className="pt-2">
-          <div className="flex items-end gap-2 h-44 border-l border-gray-200 pl-3 pt-4 relative">
-            <span className="absolute -left-1 top-2 text-[10px] text-gray-400">
-              {maxChartValue}
-            </span>
-            <span className="absolute -left-1 bottom-6 text-[10px] text-gray-400">
-              0
-            </span>
+          {/* Status Performa Iklan */}
+          <div
+            className={`rounded-2xl p-3.5 text-xs sm:text-sm border flex items-start gap-2.5 leading-relaxed ${
+              stats.clicks > 0
+                ? 'bg-orange-50/70 border-orange-200/80 text-orange-950'
+                : 'bg-gray-50 border-gray-200/80 text-gray-700'
+            }`}
+          >
+            <TrendingUp
+              className={`w-4 h-4 shrink-0 mt-0.5 ${
+                stats.clicks > 0 ? 'text-orange-600' : 'text-gray-400'
+              }`}
+              strokeWidth={2.3}
+            />
+            <p>
+              {stats.clicks > 0
+                ? `Iklan Anda menarik perhatian dengan rasio klik ${ctrRate}%! Pertahankan respons chat yang cepat.`
+                : 'Iklan Anda sudah aktif tayang di Lapak CWE, ikuti saran di bawah untuk meningkatkan klik pembeli!'}
+            </p>
+          </div>
 
-            <div className="flex-1 h-full flex items-end justify-between gap-1.5 overflow-x-auto pb-1">
-              {stats.chartData.map((bar) => {
-                const val =
-                  activeMetric === 'impressions' ? bar.impressions : bar.clicks;
-                const heightPercent = Math.max(
-                  4,
-                  Math.round((val / maxChartValue) * 100)
-                );
+          {/* Filter Pill Impresi / Klik & Dropdown Rentang Waktu */}
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-full">
+              <button
+                type="button"
+                onClick={() => setActiveMetric('impressions')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  activeMetric === 'impressions'
+                    ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Impresi
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveMetric('clicks')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  activeMetric === 'clicks'
+                    ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white shadow-xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Klik
+              </button>
+            </div>
 
-                return (
+            {/* Dropdown Rentang Hari */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsDropdownOpen((prev) => !prev)}
+                className="text-xs font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full transition cursor-pointer"
+              >
+                <Calendar className="w-3.5 h-3.5" strokeWidth={2.2} />
+                <span>{currentRangeObj.label}</span>
+                <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.4} />
+              </button>
+
+              {isDropdownOpen && (
+                <>
                   <div
-                    key={bar.date}
-                    className="flex-1 min-w-[26px] h-full flex flex-col items-center justify-end group"
-                    title={`${bar.fullLabel}: ${val} ${
-                      activeMetric === 'impressions' ? 'Impresi' : 'Klik'
-                    }`}
-                  >
-                    <span className="text-[10px] font-bold text-gray-600 mb-1">
-                      {val > 0 ? val : ''}
-                    </span>
-                    <div
-                      style={{ height: `${val === 0 ? 3 : heightPercent}%` }}
-                      className={`w-full max-w-[28px] rounded-t transition-all duration-300 ${
-                        val > 0 ? 'bg-teal-600' : 'bg-blue-400/50'
-                      }`}
-                    />
-                    <span className="text-[10px] text-gray-500 mt-1.5 text-center leading-tight whitespace-nowrap">
-                      {bar.label}
-                    </span>
+                    className="fixed inset-0 z-20"
+                    onClick={() => setIsDropdownOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-1.5 w-44 bg-white border border-gray-200 rounded-2xl shadow-xl py-1.5 z-30 max-h-72 overflow-y-auto">
+                    {rangeOptions.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setRange(opt.value);
+                          setIsDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2 text-xs transition cursor-pointer ${
+                          range === opt.value
+                            ? 'font-bold text-orange-700 bg-orange-50'
+                            : 'text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
-                );
-              })}
+                </>
+              )}
             </div>
           </div>
-        </div>
+
+          {/* Grafik Batang Harian */}
+          <div className="pt-2">
+            {stats.chartData.length === 0 ? (
+              <div className="h-44 rounded-2xl border border-dashed border-gray-200 flex items-center justify-center text-xs text-gray-400">
+                {loading
+                  ? 'Memuat data grafik...'
+                  : 'Belum ada aktivitas pada rentang waktu ini.'}
+              </div>
+            ) : (
+              <div className="flex items-stretch gap-2 h-48 pt-4">
+                {/* Label Sumbu Y */}
+                <div className="flex flex-col justify-between pb-6 text-[10px] font-semibold text-gray-400 shrink-0 min-w-[20px] text-right">
+                  <span>{maxChartValue}</span>
+                  <span>0</span>
+                </div>
+
+                {/* Area Batang */}
+                <div className="flex-1 flex items-end justify-between gap-2 overflow-x-auto no-scrollbar border-l border-b border-gray-200 pl-3 pb-1">
+                  {stats.chartData.map((bar) => {
+                    const val =
+                      activeMetric === 'impressions'
+                        ? bar.impressions
+                        : bar.clicks;
+                    const heightPercent = Math.max(
+                      6,
+                      Math.round((val / maxChartValue) * 100)
+                    );
+
+                    return (
+                      <div
+                        key={bar.date}
+                        className="flex-1 min-w-[28px] h-full flex flex-col items-center justify-end group"
+                        title={`${bar.fullLabel}: ${val} ${
+                          activeMetric === 'impressions' ? 'Impresi' : 'Klik'
+                        }`}
+                      >
+                        <span className="text-[10px] font-bold text-gray-700 mb-1">
+                          {val > 0 ? val : ''}
+                        </span>
+                        <div className="w-full max-w-[30px] flex-1 flex items-end">
+                          <div
+                            style={{ height: `${val === 0 ? 4 : heightPercent}%` }}
+                            className={`w-full rounded-t-lg transition-all duration-300 ${
+                              val > 0
+                                ? 'bg-gradient-to-t from-red-600 to-orange-400 group-hover:from-red-700 group-hover:to-orange-500'
+                                : 'bg-gray-200'
+                            }`}
+                          />
+                        </div>
+                        <span className="text-[10px] font-medium text-gray-500 mt-2 text-center leading-tight whitespace-nowrap">
+                          {bar.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
 
         {/* Bagian Saran Perbaikan */}
-        <div className="pt-4 border-t border-gray-200 space-y-4">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-800">
-            SARAN PERBAIKAN
+        <section className="bg-white border border-gray-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs space-y-4">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+            Saran Perbaikan
           </h3>
 
-          <div className="flex items-start gap-3.5 pb-3.5 border-b border-gray-100">
-            <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center text-gray-700 shrink-0 text-base">
-              🖼️
+          <div className="flex items-start gap-3.5 pb-4 border-b border-gray-100">
+            <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/70 flex items-center justify-center text-orange-600 shrink-0">
+              <ImageIcon className="w-5 h-5" strokeWidth={2.1} />
             </div>
             <div>
               <p className="text-sm font-bold text-gray-900">
                 Gunakan cover foto yang lebih jelas
               </p>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Foto pencahayaan terang meningkatkan rasio klik mahasiswa hingga 2x lipat
+              <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                Foto pencahayaan terang meningkatkan rasio klik mahasiswa hingga 2x lipat.
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-3.5">
-            <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center text-gray-700 shrink-0 text-base font-serif font-bold">
-              T
+            <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/70 flex items-center justify-center text-amber-600 shrink-0">
+              <Type className="w-5 h-5" strokeWidth={2.2} />
             </div>
             <div>
               <p className="text-sm font-bold text-gray-900">
                 Tulis detail kondisi & lokasi COD kampus
               </p>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Cantumkan kelengkapan barang dan titik temu (kantin/parkiran) agar cepat deal
+              <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                Cantumkan kelengkapan barang dan titik temu (kantin/parkiran) agar cepat deal.
               </p>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

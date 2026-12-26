@@ -2,6 +2,20 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { uploadImageToSupabase } from '@/utils/supabaseClient';
+import {
+  Headphones,
+  X,
+  ArrowLeft,
+  RefreshCw,
+  Package,
+  Star,
+  Flag,
+  Trash2,
+  Camera,
+  Send,
+  ExternalLink,
+  Play,
+} from 'lucide-react';
 
 function formatTimeLabel(raw) {
   if (!raw) return '';
@@ -15,7 +29,12 @@ function formatTimeLabel(raw) {
   });
 }
 
-export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToast, onOpenProduct }) {
+export default function CsChatWidget({
+  currentUser,
+  onReviewsChanged,
+  onShowToast,
+  onOpenProduct,
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('customer');
   const [adminView, setAdminView] = useState('list'); // 'list' | 'room'
@@ -43,49 +62,59 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     (c) => Number(c.id_user) === Number(selectedUserId)
   );
 
-  const fetchMessagesForUser = useCallback(async (userId) => {
-    if (!userId) {
-      setMessages([]);
-      return;
-    }
-    const query = isAdmin
-      ? `/api/cs-chat?role=admin&target_user_id=${encodeURIComponent(userId)}`
-      : `/api/cs-chat?id_user=${encodeURIComponent(userId)}`;
-    const res = await fetch(query, { cache: 'no-store' });
-    const data = await res.json();
-    if (res.ok && Array.isArray(data.messages)) {
-      setMessages(data.messages);
-      if (!isAdmin && typeof data.unreadCount === 'number') {
-        setUnreadCount(data.unreadCount);
+  const fetchMessagesForUser = useCallback(
+    async (userId) => {
+      if (!userId) {
+        setMessages([]);
+        return;
       }
-    }
-  }, [isAdmin]);
+      const query = isAdmin
+        ? `/api/cs-chat?role=admin&target_user_id=${encodeURIComponent(userId)}`
+        : `/api/cs-chat?id_user=${encodeURIComponent(userId)}`;
+      const res = await fetch(query, { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.messages)) {
+        setMessages(data.messages);
+        if (!isAdmin && typeof data.unreadCount === 'number') {
+          setUnreadCount(data.unreadCount);
+        }
+      }
+    },
+    [isAdmin]
+  );
 
-  const markAsRead = useCallback(async (targetUserId) => {
-    if (!targetUserId) return;
-    try {
-      await fetch('/api/cs-chat', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id_user: targetUserId,
-          reader_role: isAdmin ? 'admin' : 'user',
-        }),
-      });
-    } catch (err) {
-      console.error('Gagal menandai pesan dibaca:', err);
-    }
-  }, [isAdmin]);
+  const markAsRead = useCallback(
+    async (targetUserId) => {
+      if (!targetUserId) return;
+      try {
+        await fetch('/api/cs-chat', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id_user: targetUserId,
+            reader_role: isAdmin ? 'admin' : 'user',
+          }),
+        });
+      } catch (err) {
+        console.error('Gagal menandai pesan dibaca:', err);
+      }
+    },
+    [isAdmin]
+  );
 
   const fetchChatData = useCallback(async () => {
     if (!myUserId) return;
     try {
       setIsLoadingChat(true);
       if (isAdmin) {
-        const convRes = await fetch('/api/cs-chat?role=admin', { cache: 'no-store' });
+        const convRes = await fetch('/api/cs-chat?role=admin', {
+          cache: 'no-store',
+        });
         const convData = await convRes.json();
         if (!convRes.ok) return;
-        const list = Array.isArray(convData.conversations) ? convData.conversations : [];
+        const list = Array.isArray(convData.conversations)
+          ? convData.conversations
+          : [];
         setConversations(list);
         if (typeof convData.unreadCount === 'number') {
           setUnreadCount(convData.unreadCount);
@@ -130,7 +159,15 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     } else if (activeTab === 'review' && isAdmin) {
       fetchReviewReports();
     }
-  }, [isOpen, activeTab, isAdmin, myUserId, fetchChatData, fetchReviewReports, markAsRead]);
+  }, [
+    isOpen,
+    activeTab,
+    isAdmin,
+    myUserId,
+    fetchChatData,
+    fetchReviewReports,
+    markAsRead,
+  ]);
 
   useEffect(() => {
     if (!myUserId) {
@@ -152,7 +189,9 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
           setConversations(data.conversations);
         }
         if (isAdmin) {
-          const repRes = await fetch('/api/reviews?mode=reports', { cache: 'no-store' });
+          const repRes = await fetch('/api/reviews?mode=reports', {
+            cache: 'no-store',
+          });
           if (repRes.ok) {
             const repData = await repRes.json();
             if (Array.isArray(repData.reports)) {
@@ -175,7 +214,11 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
   }, [isAdmin]);
 
   useEffect(() => {
-    if (isOpen && activeTab === 'customer' && (!isAdmin || adminView === 'room')) {
+    if (
+      isOpen &&
+      activeTab === 'customer' &&
+      (!isAdmin || adminView === 'room')
+    ) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOpen, activeTab, isAdmin, adminView]);
@@ -190,7 +233,10 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
         const updated = prev.map((c) =>
           Number(c.id_user) === Number(userId) ? { ...c, unread_count: 0 } : c
         );
-        const total = updated.reduce((acc, c) => acc + Number(c.unread_count || 0), 0);
+        const total = updated.reduce(
+          (acc, c) => acc + Number(c.unread_count || 0),
+          0
+        );
         setUnreadCount(total);
         return updated;
       });
@@ -204,12 +250,14 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      if (typeof onShowToast === 'function') onShowToast('Pilih file gambar (JPG/PNG/WEBP).');
+      if (typeof onShowToast === 'function')
+        onShowToast('Pilih file gambar (JPG/PNG/WEBP).');
       e.target.value = '';
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      if (typeof onShowToast === 'function') onShowToast('Ukuran foto maksimal 2 MB.');
+      if (typeof onShowToast === 'function')
+        onShowToast('Ukuran foto maksimal 2 MB.');
       e.target.value = '';
       return;
     }
@@ -217,6 +265,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     setAttachedImage(URL.createObjectURL(file));
     e.target.value = '';
   };
+
   const handleSend = async (e) => {
     e.preventDefault();
     const text = draft.trim();
@@ -246,7 +295,9 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
         setAttachedFile(null);
         await fetchMessagesForUser(targetUserId);
         if (isAdmin) {
-          const convRes = await fetch('/api/cs-chat?role=admin', { cache: 'no-store' });
+          const convRes = await fetch('/api/cs-chat?role=admin', {
+            cache: 'no-store',
+          });
           const convData = await convRes.json();
           if (convRes.ok && Array.isArray(convData.conversations)) {
             setConversations(convData.conversations);
@@ -263,17 +314,25 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
   };
 
   const handleDeleteReview = async (idUlasan) => {
-    if (!window.confirm('Yakin ingin menghapus ulasan ini beserta laporannya?')) return;
+    if (!window.confirm('Yakin ingin menghapus ulasan ini beserta laporannya?'))
+      return;
     try {
-      const res = await fetch(`/api/reviews?id_ulasan=${encodeURIComponent(idUlasan)}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(
+        `/api/reviews?id_ulasan=${encodeURIComponent(idUlasan)}`,
+        {
+          method: 'DELETE',
+        }
+      );
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        setReviewReports((prev) => prev.filter((x) => Number(x.id_ulasan) !== Number(idUlasan)));
+        setReviewReports((prev) =>
+          prev.filter((x) => Number(x.id_ulasan) !== Number(idUlasan))
+        );
         if (typeof onReviewsChanged === 'function') onReviewsChanged();
         if (typeof onShowToast === 'function') {
-          onShowToast(data.message || 'Ulasan & laporannya berhasil dihapus.');
+          onShowToast(
+            data.message || 'Ulasan & laporannya berhasil dihapus.'
+          );
         }
       } else if (typeof onShowToast === 'function') {
         onShowToast(data.error || 'Gagal menghapus ulasan.');
@@ -299,7 +358,9 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setReviewReports((prev) =>
-          prev.filter((x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan))
+          prev.filter(
+            (x) => (x.id_report ?? x.id_ulasan) !== (rep.id_report ?? rep.id_ulasan)
+          )
         );
         if (typeof onReviewsChanged === 'function') onReviewsChanged();
         if (typeof onShowToast === 'function') {
@@ -315,36 +376,44 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
     }
   };
 
-  const showRoom = !isAdmin || (activeTab === 'customer' && adminView === 'room');
+  const showRoom =
+    !isAdmin || (activeTab === 'customer' && adminView === 'room');
   const totalBadge = isAdmin ? unreadCount + reviewReports.length : unreadCount;
 
   return (
-    <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2.5">
+    <div className="fixed bottom-20 md:bottom-6 right-4 z-50 flex flex-col items-end gap-2.5">
       {isOpen && (
-        <div className="w-[340px] sm:w-[380px] h-[470px] bg-white border border-gray-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <div className="w-[340px] sm:w-[380px] h-[470px] bg-white border border-gray-200/90 rounded-2xl shadow-2xl shadow-slate-900/15 overflow-hidden flex flex-col">
           {/* Header */}
-          <div className="px-4 py-3 bg-teal-600 text-white flex items-center justify-between shrink-0">
-            <div className="min-w-0">
-              <p className="text-sm font-bold leading-tight truncate">
-                {isAdmin ? 'Kotak Masuk Laporan CS' : 'Bantuan & Chat Admin CS'}
-              </p>
-              <p className="text-[11px] text-teal-100 truncate">
-                {isAdmin ? 'Balas laporan pelanggan & moderasi' : 'Lapak CWE Support'}
-              </p>
+          <div className="px-4 py-3 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0">
+                <Headphones className="w-4 h-4 text-white" strokeWidth={2.2} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold leading-tight truncate">
+                  {isAdmin ? 'Kotak Masuk Laporan CS' : 'Bantuan & Admin CS'}
+                </p>
+                <p className="text-[11px] text-orange-50 truncate">
+                  {isAdmin
+                    ? 'Balas laporan pelanggan & moderasi'
+                    : 'Lapak CWE Support'}
+                </p>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer shrink-0"
+              className="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition active:scale-95 cursor-pointer shrink-0"
               aria-label="Tutup panel CS"
             >
-              ✕
+              <X className="w-4 h-4" strokeWidth={2.4} />
             </button>
           </div>
 
-          {/* Tab paling atas khusus Admin: Customer | Review */}
+          {/* Tab khusus Admin: Customer | Review */}
           {isAdmin && (
-            <div className="grid grid-cols-2 bg-gray-100 p-1 border-b border-gray-200 shrink-0">
+            <div className="grid grid-cols-2 gap-1 bg-gray-100 p-1 border-b border-gray-200/80 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -353,7 +422,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                 }}
                 className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
                   activeTab === 'customer'
-                    ? 'bg-white text-teal-700 shadow-sm'
+                    ? 'bg-white text-orange-600 shadow-2xs'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
@@ -364,11 +433,12 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                 onClick={() => setActiveTab('review')}
                 className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
                   activeTab === 'review'
-                    ? 'bg-white text-rose-600 shadow-sm'
+                    ? 'bg-white text-red-600 shadow-2xs'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                Review{reviewReports.length > 0 ? ` (${reviewReports.length})` : ''}
+                Review
+                {reviewReports.length > 0 ? ` (${reviewReports.length})` : ''}
               </button>
             </div>
           )}
@@ -376,15 +446,22 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
           {/* Konten */}
           {isAdmin && activeTab === 'review' ? (
             <div className="p-3 space-y-2.5 overflow-y-auto text-xs bg-white flex-1 min-h-0">
-              <div className="flex items-center justify-between gap-2 pb-1 border-b border-gray-100">
-                <span className="font-bold text-gray-900">
-                  🚩 Laporan Ulasan{reviewReports.length > 0 ? ` (${reviewReports.length})` : ''}
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-gray-100">
+                <span className="inline-flex items-center gap-1.5 font-bold text-gray-900">
+                  <Flag className="w-3.5 h-3.5 text-red-500" strokeWidth={2.3} />
+                  Laporan Ulasan
+                  {reviewReports.length > 0 ? ` (${reviewReports.length})` : ''}
                 </span>
                 <button
                   type="button"
                   onClick={fetchReviewReports}
-                  className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold cursor-pointer shrink-0"
+                  disabled={isLoadingReports}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-semibold cursor-pointer shrink-0 transition disabled:opacity-50"
                 >
+                  <RefreshCw
+                    className={`w-3 h-3 ${isLoadingReports ? 'animate-spin' : ''}`}
+                    strokeWidth={2.3}
+                  />
                   {isLoadingReports ? 'Memuat...' : 'Muat Ulang'}
                 </button>
               </div>
@@ -397,58 +474,86 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                 <div className="divide-y divide-gray-100">
                   {reviewReports.map((rep) => (
                     <div
-                      key={rep.id_report || `${rep.id_ulasan}-${rep.reporter_id || rep.id_user}`}
+                      key={
+                        rep.id_report ||
+                        `${rep.id_ulasan}-${rep.reporter_id || rep.id_user}`
+                      }
                       className="py-3 space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="font-bold text-gray-900 truncate">
-                            📦 {rep.productName || `Produk #${rep.id_barang}`}
+                          <p className="inline-flex items-center gap-1 font-bold text-gray-900 max-w-full">
+                            <Package
+                              className="w-3.5 h-3.5 text-orange-500 shrink-0"
+                              strokeWidth={2.2}
+                            />
+                            <span className="truncate">
+                              {rep.productName || `Produk #${rep.id_barang}`}
+                            </span>
                           </p>
-                          <p className="text-[10px] text-gray-400">
-                            Ulasan #{rep.id_ulasan} • {formatTimeLabel(rep.created_at)}
+                          <p className="text-[10px] text-gray-400 mt-0.5">
+                            Ulasan #{rep.id_ulasan} •{' '}
+                            {formatTimeLabel(rep.created_at)}
                           </p>
                         </div>
-                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">
                           {rep.status || 'pending'}
                         </span>
                       </div>
 
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 space-y-1 text-[11px]">
+                      <div className="bg-gray-50 border border-gray-200/80 rounded-xl p-2.5 space-y-1 text-[11px]">
                         <p className="text-gray-700">
                           <span className="font-semibold">Pelapor:</span>{' '}
                           {rep.reporterName || 'Pengguna'}
                           {rep.reporterEmail ? (
-                            <span className="text-gray-400"> ({rep.reporterEmail})</span>
+                            <span className="text-gray-400">
+                              {' '}
+                              ({rep.reporterEmail})
+                            </span>
                           ) : null}
                         </p>
-                        <p className="text-gray-700">
-                          <span className="font-semibold">Penulis ulasan:</span>{' '}
-                          {rep.reviewerName || 'Mahasiswa CWE'}
+                        <p className="text-gray-700 flex items-center flex-wrap gap-1">
+                          <span>
+                            <span className="font-semibold">Penulis:</span>{' '}
+                            {rep.reviewerName || 'Mahasiswa CWE'}
+                          </span>
                           {rep.rating ? (
-                            <span className="text-amber-600 font-semibold"> • ★ {Number(rep.rating).toFixed(1)}</span>
+                            <span className="inline-flex items-center gap-0.5 text-amber-600 font-bold">
+                              •
+                              <Star
+                                className="w-3 h-3 fill-amber-400 text-amber-400"
+                                strokeWidth={2}
+                              />
+                              {Number(rep.rating).toFixed(1)}
+                            </span>
                           ) : null}
                         </p>
-                        <p className="text-gray-800 italic break-words bg-white border border-gray-100 rounded px-2 py-1">
+                        <p className="text-gray-800 italic break-words bg-white border border-gray-100 rounded-lg px-2 py-1.5">
                           &ldquo;{rep.comment || '(tanpa komentar)'}&rdquo;
                         </p>
                         {rep.media_url && (
                           <div className="pt-0.5">
-                            {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(String(rep.media_url)) ? (
-                              <span className="text-[10px] text-teal-700 font-semibold">🎬 Ulasan menyertakan video</span>
+                            {/\.(mp4|webm|mov|m4v)(\?|$)/i.test(
+                              String(rep.media_url)
+                            ) ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] text-orange-700 font-semibold">
+                                <Play className="w-3 h-3" strokeWidth={2.3} />
+                                Ulasan menyertakan video
+                              </span>
                             ) : (
                               <img
                                 src={rep.media_url}
                                 alt="Media ulasan dilaporkan"
-                                className="w-20 h-20 object-cover rounded border border-gray-200"
+                                className="w-20 h-20 object-cover rounded-lg border border-gray-200"
                               />
                             )}
                           </div>
                         )}
                       </div>
 
-                      <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-100 rounded-lg px-2 py-1 break-words">
-                        <span className="font-semibold">Alasan:</span> {rep.alasan || '-'}
+                      <p className="text-[11px] text-red-700 bg-red-50 border border-red-100 rounded-xl px-2.5 py-1.5 break-words">
+                        <span className="font-semibold">Alasan:</span>{' '}
+                        {rep.alasan || '-'}
                       </p>
 
                       <div className="flex flex-wrap gap-1.5">
@@ -459,22 +564,24 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                               const opened = onOpenProduct(rep.id_barang);
                               if (opened !== false) setIsOpen(false);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-semibold cursor-pointer transition"
                           >
+                            <ExternalLink className="w-3 h-3" strokeWidth={2.3} />
                             Lihat Produk
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => handleDeleteReview(rep.id_ulasan)}
-                          className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold cursor-pointer transition"
                         >
+                          <Trash2 className="w-3 h-3" strokeWidth={2.3} />
                           Hapus Ulasan
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDismissReport(rep)}
-                          className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold cursor-pointer transition"
                         >
                           Abaikan
                         </button>
@@ -491,7 +598,9 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                   Silakan masuk sebagai Admin CS.
                 </p>
               ) : isLoadingChat && conversations.length === 0 ? (
-                <p className="text-xs text-gray-500 py-10 text-center">Memuat daftar pelanggan...</p>
+                <p className="text-xs text-gray-500 py-10 text-center">
+                  Memuat daftar pelanggan...
+                </p>
               ) : conversations.length === 0 ? (
                 <p className="text-xs text-gray-500 py-10 text-center px-4">
                   Belum ada pelanggan yang melapor.
@@ -506,14 +615,16 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                       key={c.id_user}
                       type="button"
                       onClick={() => handleOpenCustomerRoom(c.id_user)}
-                      className="w-full h-16 px-3.5 flex items-center gap-3 text-left hover:bg-gray-50 cursor-pointer transition"
+                      className="w-full h-16 px-3.5 flex items-center gap-3 text-left hover:bg-orange-50/50 cursor-pointer transition"
                     >
-                      <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-red-600 to-orange-500 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                         {initial}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-bold text-gray-900 truncate">{name}</p>
+                          <p className="text-xs font-bold text-gray-900 truncate">
+                            {name}
+                          </p>
                           <span className="text-[10px] text-gray-400 shrink-0 whitespace-nowrap">
                             {formatTimeLabel(c.last_time)}
                           </span>
@@ -523,7 +634,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                         </p>
                       </div>
                       {unread > 0 && (
-                        <span className="min-w-5 h-5 px-1.5 rounded-full bg-teal-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                        <span className="min-w-5 h-5 px-1.5 rounded-full bg-gradient-to-r from-red-600 to-orange-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                           {unread}
                         </span>
                       )}
@@ -535,13 +646,14 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
           ) : showRoom ? (
             <>
               {isAdmin && (
-                <div className="h-10 px-3 border-b border-gray-200 bg-gray-50 flex items-center justify-between gap-2 shrink-0">
+                <div className="h-10 px-3 border-b border-gray-200/80 bg-gray-50 flex items-center justify-between gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setAdminView('list')}
-                    className="text-xs font-semibold text-teal-700 hover:text-teal-900 cursor-pointer shrink-0 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-red-600 cursor-pointer shrink-0 whitespace-nowrap transition"
                   >
-                    ← Kembali
+                    <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2.4} />
+                    Kembali
                   </button>
                   <span className="text-xs font-bold text-gray-900 truncate">
                     {selectedConversation?.nama || `Pelanggan #${selectedUserId}`}
@@ -556,22 +668,26 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                     Silakan masuk terlebih dahulu untuk chat dengan Admin CS.
                   </p>
                 ) : isLoadingChat ? (
-                  <p className="text-[11px] text-gray-500 py-10 text-center">Memuat percakapan...</p>
+                  <p className="text-[11px] text-gray-500 py-10 text-center">
+                    Memuat percakapan...
+                  </p>
                 ) : messages.length === 0 ? (
                   <p className="text-[11px] text-gray-500 py-10 text-center">
                     Belum ada pesan. Kirim pesan ke Admin CS di bawah.
                   </p>
                 ) : (
                   messages.map((m, idx) => {
-                    const isMine = isAdmin ? m.sender_role === 'admin' : m.sender_role !== 'admin';
+                    const isMine = isAdmin
+                      ? m.sender_role === 'admin'
+                      : m.sender_role !== 'admin';
                     const bodyText = (m.pesan ?? m.message ?? '').trim();
                     return (
                       <div
                         key={m.id_cs_msg ?? m.id ?? idx}
-                        className={`rounded-2xl px-3 py-2 max-w-[78%] min-w-[116px] shadow-xs ${
+                        className={`rounded-2xl px-3 py-2 max-w-[78%] min-w-[116px] shadow-2xs ${
                           isMine
-                            ? 'ml-auto bg-teal-600 text-white'
-                            : 'bg-white border border-gray-200 text-gray-800'
+                            ? 'ml-auto bg-gradient-to-br from-red-600 to-orange-500 text-white rounded-br-sm'
+                            : 'bg-white border border-gray-200/90 text-gray-800 rounded-bl-sm'
                         }`}
                       >
                         {m.gambar_url && (
@@ -588,7 +704,7 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
                         )}
                         <p
                           className={`text-[10px] mt-1 whitespace-nowrap ${
-                            isMine ? 'text-teal-100' : 'text-gray-400'
+                            isMine ? 'text-orange-100' : 'text-gray-400'
                           }`}
                         >
                           {formatTimeLabel(m.created_at)}
@@ -601,36 +717,85 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
               </div>
 
               {!isAdmin && attachedImage && (
-                <div className="px-3 py-2 border-t border-gray-200 bg-gray-50 flex items-center gap-2 shrink-0">
-                  <img src={attachedImage} alt="Preview lampiran" className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0" />
-                  <span className="text-[11px] text-gray-600 flex-1 truncate">Foto siap dikirim ke Admin CS</span>
-                  <button type="button" onClick={() => { setAttachedImage(null); setAttachedFile(null); }} className="text-xs font-bold text-rose-600 hover:text-rose-800 px-1.5 cursor-pointer shrink-0">✕</button>
+                <div className="px-3 py-2 border-t border-gray-200/80 bg-orange-50/50 flex items-center gap-2 shrink-0">
+                  <img
+                    src={attachedImage}
+                    alt="Preview lampiran"
+                    className="w-12 h-12 rounded-lg object-cover border border-orange-200 shrink-0"
+                  />
+                  <span className="text-[11px] font-medium text-gray-700 flex-1 truncate">
+                    Foto siap dikirim ke Admin CS
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttachedImage(null);
+                      setAttachedFile(null);
+                    }}
+                    className="w-6 h-6 rounded-full hover:bg-red-100 text-red-600 flex items-center justify-center cursor-pointer shrink-0"
+                    aria-label="Hapus lampiran"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={2.5} />
+                  </button>
                 </div>
               )}
+
               <form
                 onSubmit={handleSend}
-                className="p-2.5 border-t border-gray-200 flex items-center gap-2 bg-white shrink-0"
+                className="p-2.5 border-t border-gray-200/80 flex items-center gap-2 bg-white shrink-0"
               >
-                                {!isAdmin && (
+                {!isAdmin && (
                   <>
-                    <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePickImage} className="hidden" />
-                    <button type="button" onClick={() => fileInputRef.current?.click()} disabled={!myUserId || isSending} className="w-9 h-9 rounded-xl border border-gray-300 bg-gray-50 hover:bg-gray-100 disabled:opacity-50 text-gray-700 flex items-center justify-center text-sm cursor-pointer shrink-0" title="Lampirkan foto laporan">📷</button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePickImage}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={!myUserId || isSending}
+                      className="w-9 h-9 rounded-xl border border-gray-200 bg-gray-50 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-600 disabled:opacity-50 text-gray-600 flex items-center justify-center cursor-pointer shrink-0 transition"
+                      title="Lampirkan foto laporan"
+                      aria-label="Lampirkan foto laporan"
+                    >
+                      <Camera className="w-4 h-4" strokeWidth={2.1} />
+                    </button>
                   </>
                 )}
-<input
+                <input
                   type="text"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder={isAdmin ? 'Balas laporan pelanggan...' : 'Tulis pesan ke Admin CS...'}
+                  placeholder={
+                    isAdmin
+                      ? 'Balas laporan pelanggan...'
+                      : 'Tulis pesan ke Admin CS...'
+                  }
                   disabled={!myUserId || (isAdmin && !selectedUserId)}
-                  className="flex-1 min-w-0 h-9 text-xs px-3 rounded-xl border border-gray-300 bg-white focus:outline-none focus:border-teal-500 disabled:bg-gray-100"
+                  className="flex-1 min-w-0 h-9 text-xs px-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 disabled:bg-gray-100 transition"
                 />
                 <button
                   type="submit"
-                  disabled={!myUserId || isSending || (isAdmin && !selectedUserId) || (!draft.trim() && !attachedImage)}
-                  className="h-9 px-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
+                  disabled={
+                    !myUserId ||
+                    isSending ||
+                    (isAdmin && !selectedUserId) ||
+                    (!draft.trim() && !attachedImage)
+                  }
+                  className="h-9 px-3.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition active:scale-95"
                 >
-                  {isSending ? '...' : 'Kirim'}
+                  {isSending ? (
+                    <RefreshCw
+                      className="w-3.5 h-3.5 animate-spin"
+                      strokeWidth={2.4}
+                    />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" strokeWidth={2.2} />
+                  )}
+                  <span>{isSending ? '' : 'Kirim'}</span>
                 </button>
               </form>
             </>
@@ -641,12 +806,16 @@ export default function CsChatWidget({ currentUser, onReviewsChanged, onShowToas
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative w-12 h-12 rounded-full bg-teal-600 hover:bg-teal-700 text-white shadow-lg flex items-center justify-center text-lg font-bold cursor-pointer transition shrink-0"
+        className="relative w-12 h-12 rounded-full bg-gradient-to-br from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white shadow-lg shadow-orange-500/35 flex items-center justify-center cursor-pointer transition active:scale-95 shrink-0"
         aria-label="Buka panel CS"
       >
-        {isOpen ? '✕' : '🎧'}
+        {isOpen ? (
+          <X className="w-5 h-5" strokeWidth={2.5} />
+        ) : (
+          <Headphones className="w-5 h-5" strokeWidth={2.2} />
+        )}
         {!isOpen && totalBadge > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow ring-2 ring-white">
+          <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-gray-900 text-white text-[10px] font-bold flex items-center justify-center shadow ring-2 ring-white">
             {totalBadge > 99 ? '99+' : totalBadge}
           </span>
         )}

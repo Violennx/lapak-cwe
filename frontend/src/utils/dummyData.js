@@ -1,19 +1,20 @@
 ﻿export const categories = [
-  { name: 'Mengikuti', icon: '⭐', bg: 'bg-emerald-100' },
-  { name: 'Buku & Modul', icon: '📚', bg: 'bg-blue-100' },
-  { name: 'Elektronik', icon: '💻', bg: 'bg-sky-100' },
-  { name: 'Fashion', icon: '👕', bg: 'bg-teal-100' },
-  { name: 'Helm & Kendaraan', icon: '🪖', bg: 'bg-amber-100' },
-  { name: 'Kos & Perabot', icon: '🛋️', bg: 'bg-lime-100' },
-  { name: 'Kecantikan', icon: '💄', bg: 'bg-pink-100' },
-  { name: 'Jasa & Print', icon: '🖨️', bg: 'bg-purple-100' },
-  { name: 'Hobi & Olahraga', icon: '⚽', bg: 'bg-emerald-100' },
-  { name: 'Makanan & Minuman', icon: '🍔', bg: 'bg-orange-100' },
-  { name: 'Kesehatan', icon: '💊', bg: 'bg-rose-100' },
-  { name: 'Perlengkapan Kuliah', icon: '🎒', bg: 'bg-indigo-100' },
-  { name: 'Mainan & Game', icon: '🎮', bg: 'bg-violet-100' },
-  { name: 'Lainnya', icon: '📦', bg: 'bg-gray-100' },
+  { name: 'Mengikuti', icon: '⭐', iconName: 'Star', bg: 'bg-amber-50', iconColor: 'text-amber-500' },
+  { name: 'Buku & Modul', icon: '📚', iconName: 'BookOpen', bg: 'bg-orange-50', iconColor: 'text-orange-600' },
+  { name: 'Elektronik', icon: '💻', iconName: 'Laptop', bg: 'bg-sky-50', iconColor: 'text-sky-600' },
+  { name: 'Fashion', icon: '👕', iconName: 'Shirt', bg: 'bg-rose-50', iconColor: 'text-rose-500' },
+  { name: 'Helm & Kendaraan', icon: '🪖', iconName: 'Bike', bg: 'bg-red-50', iconColor: 'text-red-600' },
+  { name: 'Kos & Perabot', icon: '🛋️', iconName: 'Armchair', bg: 'bg-amber-50', iconColor: 'text-amber-600' },
+  { name: 'Kecantikan', icon: '💄', iconName: 'Sparkles', bg: 'bg-pink-50', iconColor: 'text-pink-500' },
+  { name: 'Jasa & Print', icon: '🖨️', iconName: 'Printer', bg: 'bg-indigo-50', iconColor: 'text-indigo-600' },
+  { name: 'Hobi & Olahraga', icon: '⚽', iconName: 'Dumbbell', bg: 'bg-emerald-50', iconColor: 'text-emerald-600' },
+  { name: 'Makanan & Minuman', icon: '🍔', iconName: 'UtensilsCrossed', bg: 'bg-orange-50', iconColor: 'text-orange-500' },
+  { name: 'Kesehatan', icon: '💊', iconName: 'HeartPulse', bg: 'bg-red-50', iconColor: 'text-rose-600' },
+  { name: 'Perlengkapan Kuliah', icon: '🎒', iconName: 'Backpack', bg: 'bg-violet-50', iconColor: 'text-violet-600' },
+  { name: 'Mainan & Game', icon: '🎮', iconName: 'Gamepad2', bg: 'bg-purple-50', iconColor: 'text-purple-600' },
+  { name: 'Lainnya', icon: '📦', iconName: 'Package', bg: 'bg-gray-100', iconColor: 'text-gray-600' },
 ];
+
 
 
 export const products = [

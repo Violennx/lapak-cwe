@@ -1,12 +1,35 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import {
+  ShoppingBag,
+  X,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ArrowLeft,
+  User,
+  Phone,
+  MapPin,
+  Calendar,
+  ShieldCheck,
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Loader2,
+} from 'lucide-react';
 import { supabase } from '@/utils/supabaseClient';
 
 export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
   const [step, setStep] = useState('login');
   const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
   const [loading, setLoading] = useState(false);
+
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegPassword, setShowRegPassword] = useState(false);
 
   const [registeredUser, setRegisteredUser] = useState({
     name: '',
@@ -40,6 +63,17 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      setStatusMessage({ type: '', text: '' });
+      setStep('login');
+      setOtpInput('');
+      setShowLoginPassword(false);
+      setShowRegPassword(false);
+    }
+  }, [isOpen]);
+
+
   if (!isOpen) return null;
 
   // 1. Proses Login Biasa ke TiDB Cloud (Admin dikecualikan dari Gmail & OTP)
@@ -66,7 +100,9 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
         if (data.code === 'USE_GOOGLE_LOGIN') {
           setStatusMessage({
             type: 'warning',
-            text: data.error || 'Email ini pernah login menggunakan Sign in with Google. Silakan masuk lewat tombol Google di bawah.',
+            text:
+              data.error ||
+              'Email ini pernah login menggunakan Sign in with Google. Silakan masuk lewat tombol Google di bawah.',
           });
           return;
         }
@@ -79,7 +115,9 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
           setOtpInput('');
           setStatusMessage({
             type: 'info',
-            text: data.error || 'Akun belum diverifikasi. Silakan masukkan kode OTP dari email kamu.',
+            text:
+              data.error ||
+              'Akun belum diverifikasi. Silakan masukkan kode OTP dari email kamu.',
           });
           setStep('verify');
           return;
@@ -92,7 +130,10 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
       onLoginSuccess(data.user);
       onClose();
     } catch (err) {
-      setStatusMessage({ type: 'error', text: 'Terjadi kesalahan jaringan: ' + err.message });
+      setStatusMessage({
+        type: 'error',
+        text: 'Terjadi kesalahan jaringan: ' + err.message,
+      });
     } finally {
       setLoading(false);
     }
@@ -101,17 +142,24 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
   // 2. Proses Sign in with Google Asli via Supabase OAuth
   const handleGoogleLogin = async () => {
     setLoading(true);
-    setStatusMessage({ type: 'info', text: 'Mengarahkan ke halaman pilih akun Google...' });
+    setStatusMessage({
+      type: 'info',
+      text: 'Mengarahkan ke halaman pilih akun Google...',
+    });
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+        redirectTo:
+          typeof window !== 'undefined' ? window.location.origin : undefined,
       },
     });
 
     if (error) {
-      setStatusMessage({ type: 'error', text: 'Gagal memulai login Google: ' + error.message });
+      setStatusMessage({
+        type: 'error',
+        text: 'Gagal memulai login Google: ' + error.message,
+      });
       setLoading(false);
     }
   };
@@ -170,7 +218,10 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
           return;
         }
 
-        setStatusMessage({ type: 'error', text: data.error || 'Gagal mendaftar.' });
+        setStatusMessage({
+          type: 'error',
+          text: data.error || 'Gagal mendaftar.',
+        });
         return;
       }
 
@@ -182,11 +233,16 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
       setResendCooldown(60);
       setStatusMessage({
         type: 'success',
-        text: data.message || `Kode OTP telah dikirim ke ${normalizedEmail}. Cek Kotak Masuk atau folder Spam.`,
+        text:
+          data.message ||
+          `Kode OTP telah dikirim ke ${normalizedEmail}. Cek Kotak Masuk atau folder Spam.`,
       });
       setStep('verify');
     } catch (err) {
-      setStatusMessage({ type: 'error', text: 'Gagal terhubung ke server: ' + err.message });
+      setStatusMessage({
+        type: 'error',
+        text: 'Gagal terhubung ke server: ' + err.message,
+      });
     } finally {
       setLoading(false);
     }
@@ -225,10 +281,15 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
       setResendCooldown(Number(data.retryAfter || 60));
       setStatusMessage({
         type: 'info',
-        text: data.message || `Kode OTP baru telah dikirim ke ${registeredUser.email}.`,
+        text:
+          data.message ||
+          `Kode OTP baru telah dikirim ke ${registeredUser.email}.`,
       });
     } catch (err) {
-      setStatusMessage({ type: 'error', text: 'Gagal terhubung ke server: ' + err.message });
+      setStatusMessage({
+        type: 'error',
+        text: 'Gagal terhubung ke server: ' + err.message,
+      });
     } finally {
       setLoading(false);
     }
@@ -275,327 +336,480 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
       setResendCooldown(0);
       setStatusMessage({
         type: 'success',
-        text: data.message || 'Email berhasil diverifikasi! Silakan login ulang menggunakan akun Anda.',
+        text:
+          data.message ||
+          'Email berhasil diverifikasi! Silakan login ulang menggunakan akun Anda.',
       });
       setStep('login');
     } catch (err) {
-      setStatusMessage({ type: 'error', text: 'Gagal terhubung ke server: ' + err.message });
+      setStatusMessage({
+        type: 'error',
+        text: 'Gagal terhubung ke server: ' + err.message,
+      });
     } finally {
       setLoading(false);
     }
   };
 
+  const StatusIcon =
+    statusMessage.type === 'error'
+      ? AlertCircle
+      : statusMessage.type === 'warning'
+      ? AlertTriangle
+      : statusMessage.type === 'success'
+      ? CheckCircle2
+      : Info;
+
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-center justify-center p-4 overflow-y-auto"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 my-auto"
+        className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-gray-200/80 my-auto animate-fade-up"
       >
-        {/* Header Modal */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-lg bg-teal-600 text-white font-bold flex items-center justify-center text-sm">
-              CWE
-            </span>
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">
-                {step === 'login' && 'Login'}
-                {step === 'register' && 'Daftar Akun'}
-                {step === 'verify' && 'Verifikasi Email'}
-              </h2>
-              <p className="text-[11px] text-gray-500">Lapak CWE · Marketplace Mahasiswa</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 font-bold text-lg px-2 cursor-pointer"
-            aria-label="Tutup"
-          >
-            ✕
-          </button>
-        </div>
+        {/* Pita Gradien Atas */}
+        <div className="h-1.5 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500" />
 
-        {/* Notifikasi Status */}
-        {statusMessage.text && (
-          <div
-            className={`mb-4 p-3 rounded-xl text-xs leading-relaxed border ${
-              statusMessage.type === 'error'
-                ? 'bg-red-50 border-red-200 text-red-700'
-                : statusMessage.type === 'warning'
-                ? 'bg-amber-50 border-amber-200 text-amber-800'
-                : statusMessage.type === 'success'
-                ? 'bg-green-50 border-green-200 text-green-700'
-                : 'bg-teal-50 border-teal-200 text-teal-800'
-            }`}
-          >
-            {statusMessage.text}
-          </div>
-        )}
-
-        {/* ==================== TAMPILAN 1: LOGIN ==================== */}
-        {step === 'login' && (
-          <form onSubmit={handleLoginSubmit} className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Email</label>
-              <input
-                type="email"
-                required
-                placeholder="nama@gmail.com atau akun admin"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-teal-600"
-              />
+        <div className="p-5 sm:p-6">
+          {/* Header Modal */}
+          <div className="flex items-start justify-between gap-3 mb-5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 via-orange-500 to-amber-500 text-white flex items-center justify-center shadow-sm shadow-orange-500/25 shrink-0">
+                <ShoppingBag className="w-5 h-5" strokeWidth={2.2} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-lg font-extrabold text-gray-900 tracking-tight leading-tight">
+                  {step === 'login' && 'Login'}
+                  {step === 'register' && 'Daftar Akun'}
+                  {step === 'verify' && 'Verifikasi Email'}
+                </h2>
+                <p className="text-[11px] font-medium text-gray-500 mt-0.5 truncate">
+                  Lapak{' '}
+                  <span className="font-bold text-orange-600">CWE</span> · Marketplace Kampus
+                </p>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                placeholder="Masukkan password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-teal-600"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs pt-0.5">
-              <span className="text-gray-500">Belum punya akun mahasiswa?</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusMessage({ type: '', text: '' });
-                  setStep('register');
-                }}
-                className="text-teal-700 font-bold hover:underline cursor-pointer"
-              >
-                Daftar akun →
-              </button>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer"
-            >
-              {loading ? 'Memproses...' : 'Masuk ke Beranda'}
-            </button>
-
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-gray-200"></div>
-              <span className="flex-shrink mx-3 text-[11px] text-gray-400">atau</span>
-              <div className="flex-grow border-t border-gray-200"></div>
-            </div>
-
-            {/* Tombol Sign in with Google */}
             <button
               type="button"
-              disabled={loading}
-              onClick={handleGoogleLogin}
-              className="w-full border border-gray-300 hover:bg-gray-50 disabled:opacity-60 text-gray-800 font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2.5 transition cursor-pointer"
+              onClick={onClose}
+              className="p-1.5 -mr-1 -mt-1 rounded-xl text-gray-400 hover:text-gray-800 hover:bg-gray-100 transition cursor-pointer shrink-0"
+              aria-label="Tutup"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
-                <path
-                  fill="#EA4335"
-                  d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"
-                />
-                <path
-                  fill="#4285F4"
-                  d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 21.1 7.4 24 12 24z"
-                />
-              </svg>
-              <span>Sign in with Google</span>
+              <X className="w-5 h-5" strokeWidth={2.2} />
             </button>
-          </form>
-        )}
+          </div>
 
-        {/* ==================== TAMPILAN 2: DAFTAR AKUN ==================== */}
-        {step === 'register' && (
-          <form onSubmit={handleRegisterSubmit} className="space-y-2.5">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Nama Lengkap</label>
-              <input
-                type="text"
-                required
-                placeholder="Contoh: Fidia Neysiamesi"
-                value={regForm.name}
-                onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-teal-600"
-              />
+          {/* Notifikasi Status */}
+          {statusMessage.text && (
+            <div
+              className={`mb-4 p-3 rounded-xl text-xs leading-relaxed border flex items-start gap-2.5 ${
+                statusMessage.type === 'error'
+                  ? 'bg-red-50 border-red-200 text-red-700'
+                  : statusMessage.type === 'warning'
+                  ? 'bg-amber-50 border-amber-200 text-amber-800'
+                  : statusMessage.type === 'success'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-orange-50 border-orange-200 text-orange-800'
+              }`}
+            >
+              <StatusIcon className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2.2} />
+              <span className="min-w-0 break-words">{statusMessage.text}</span>
             </div>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* ==================== TAMPILAN 1: LOGIN ==================== */}
+          {step === 'login' && (
+            <form onSubmit={handleLoginSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Email Google (@gmail.com)
+                <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                  Email
                 </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="nama@gmail.com"
-                  value={regForm.email}
-                  onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-teal-600"
-                />
+                <div className="relative">
+                  <Mail
+                    className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={2}
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="nama@gmail.com atau akun admin"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    className="w-full bg-white text-gray-900 placeholder:text-gray-400 border border-gray-300 rounded-xl pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                  />
+                </div>
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  placeholder="Minimal 6 karakter"
-                  value={regForm.password}
-                  onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-teal-600"
-                />
+                <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock
+                    className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={2}
+                  />
+                  <input
+                    type={showLoginPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Masukkan password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    className="w-full bg-white text-gray-900 placeholder:text-gray-400 border border-gray-300 rounded-xl pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    aria-label={
+                      showLoginPassword ? 'Sembunyikan password' : 'Lihat password'
+                    }
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 rounded-lg cursor-pointer transition"
+                  >
+                    {showLoginPassword ? (
+                      <EyeOff className="w-4 h-4" strokeWidth={2} />
+                    ) : (
+                      <Eye className="w-4 h-4" strokeWidth={2} />
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
-            <p className="text-[11px] text-gray-500 -mt-1">
-              Wajib menggunakan akun Gmail aktif — kode OTP 6 digit akan dikirim ke email tersebut.
-            </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">No. HP / WhatsApp</label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="08xxxxxxxxxx"
-                  value={regForm.phone}
-                  onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-teal-600"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Lokasi / Kota</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Bekasi / Tambun"
-                  value={regForm.city}
-                  onChange={(e) => setRegForm({ ...regForm, city: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-teal-600"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Jenis Kelamin</label>
-                <select
-                  value={regForm.gender}
-                  onChange={(e) => setRegForm({ ...regForm, gender: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs bg-white focus:outline-none focus:border-teal-600"
-                >
-                  <option value="Laki-laki">Laki-laki</option>
-                  <option value="Perempuan">Perempuan</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Tanggal Ultah</label>
-                <input
-                  type="date"
-                  required
-                  value={regForm.birthDate}
-                  onChange={(e) => setRegForm({ ...regForm, birthDate: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-teal-600"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm mt-2 transition cursor-pointer"
-            >
-              {loading ? 'Mengirim OTP ke Email...' : 'Buat Akun'}
-            </button>
-
-            <p className="text-center text-xs text-gray-500 pt-1">
-              Sudah punya akun?{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusMessage({ type: '', text: '' });
-                  setStep('login');
-                }}
-                className="text-teal-700 font-bold hover:underline cursor-pointer"
-              >
-                Kembali ke Login
-              </button>
-            </p>
-          </form>
-        )}
-
-        {/* ==================== TAMPILAN 3: VERIFIKASI EMAIL ==================== */}
-        {step === 'verify' && (
-          <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 text-xs text-gray-600 leading-relaxed">
-              Masukkan 6 digit kode verifikasi yang telah dikirim ke email{' '}
-              <span className="font-bold text-gray-900">{registeredUser.email}</span>.
-              Periksa juga folder <strong>Spam</strong> jika belum masuk ke Kotak Masuk. Kode berlaku 10 menit.
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-gray-700">Kode OTP</label>
+              <div className="flex items-center justify-between text-xs pt-0.5">
+                <span className="text-gray-500">Belum punya akun mahasiswa?</span>
                 <button
                   type="button"
-                  disabled={loading || resendCooldown > 0}
-                  onClick={handleSendOtp}
-                  className="text-xs text-teal-700 font-bold hover:underline disabled:text-gray-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+                  onClick={() => {
+                    setStatusMessage({ type: '', text: '' });
+                    setStep('register');
+                  }}
+                  className="inline-flex items-center gap-1 text-orange-600 hover:text-red-600 font-bold hover:underline cursor-pointer transition"
                 >
-                  {resendCooldown > 0
-                    ? `Kirim ulang (${resendCooldown}d)`
-                    : 'Kirim ulang kode OTP'}
+                  Daftar akun
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.4} />
                 </button>
               </div>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                required
-                placeholder="123456"
-                value={otpInput}
-                onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="w-full border border-gray-300 rounded-xl px-4 py-3 text-center tracking-[0.4em] font-bold text-base focus:outline-none focus:border-teal-600"
-              />
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading || otpInput.length !== 6}
-              className="w-full bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer"
-            >
-              {loading ? 'Memverifikasi...' : 'Verifikasi & Login Ulang'}
-            </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm shadow-orange-500/25 transition active:scale-[0.98] cursor-pointer"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2.5} />}
+                <span>{loading ? 'Memproses...' : 'Masuk ke Beranda'}</span>
+              </button>
 
-            <p className="text-center text-xs text-gray-500">
+              <div className="relative flex py-1 items-center">
+                <div className="flex-grow border-t border-gray-200" />
+                <span className="flex-shrink mx-3 text-[11px] font-medium text-gray-400">
+                  atau
+                </span>
+                <div className="flex-grow border-t border-gray-200" />
+              </div>
+
+              {/* Tombol Sign in with Google */}
               <button
                 type="button"
-                onClick={() => {
-                  setStatusMessage({ type: '', text: '' });
-                  setStep('login');
-                }}
-                className="text-teal-700 font-bold hover:underline cursor-pointer"
+                disabled={loading}
+                onClick={handleGoogleLogin}
+                className="w-full bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 disabled:opacity-60 text-gray-800 font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2.5 transition active:scale-[0.98] cursor-pointer"
               >
-                ← Kembali ke Login
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                  <path
+                    fill="#EA4335"
+                    d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"
+                  />
+                  <path
+                    fill="#4285F4"
+                    d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 21.1 7.4 24 12 24z"
+                  />
+                </svg>
+                <span>Sign in with Google</span>
               </button>
-            </p>
-          </form>
-        )}
+            </form>
+          )}
+
+          {/* ==================== TAMPILAN 2: DAFTAR AKUN ==================== */}
+          {step === 'register' && (
+            <form onSubmit={handleRegisterSubmit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Nama Lengkap
+                </label>
+                <div className="relative">
+                  <User
+                    className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={2}
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Contoh: Fidia Neysiamesi"
+                    value={regForm.name}
+                    onChange={(e) =>
+                      setRegForm({ ...regForm, name: e.target.value })
+                    }
+                    className="w-full bg-white text-gray-900 placeholder:text-gray-400 border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Email Google (@gmail.com)
+                  </label>
+                  <div className="relative">
+                    <Mail
+                      className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      strokeWidth={2}
+                    />
+                    <input
+                      type="email"
+                      required
+                      placeholder="nama@gmail.com"
+                      value={regForm.email}
+                      onChange={(e) =>
+                        setRegForm({ ...regForm, email: e.target.value })
+                      }
+                      className="w-full bg-white text-gray-900 placeholder:text-gray-400 border border-gray-300 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <Lock
+                      className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      strokeWidth={2}
+                    />
+                    <input
+                      type={showRegPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      placeholder="Minimal 6 karakter"
+                      value={regForm.password}
+                      onChange={(e) =>
+                        setRegForm({ ...regForm, password: e.target.value })
+                      }
+                      className="w-full bg-white text-gray-900 placeholder:text-gray-400 border border-gray-300 rounded-xl pl-8 pr-8 py-2 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPassword((prev) => !prev)}
+                      aria-label={
+                        showRegPassword
+                          ? 'Sembunyikan password'
+                          : 'Lihat password'
+                      }
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 rounded cursor-pointer transition"
+                    >
+                      {showRegPassword ? (
+                        <EyeOff className="w-3.5 h-3.5" strokeWidth={2} />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5" strokeWidth={2} />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <p className="text-[11px] text-gray-500 -mt-1">
+                Wajib menggunakan akun Gmail aktif — kode OTP 6 digit akan dikirim ke email tersebut.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    No. HP / WhatsApp
+                  </label>
+                  <div className="relative">
+                    <Phone
+                      className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      strokeWidth={2}
+                    />
+                    <input
+                      type="tel"
+                      required
+                      placeholder="08xxxxxxxxxx"
+                      value={regForm.phone}
+                      onChange={(e) =>
+                        setRegForm({ ...regForm, phone: e.target.value })
+                      }
+                      className="w-full bg-white text-gray-900 placeholder:text-gray-400 border border-gray-300 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Lokasi / Kota
+                  </label>
+                  <div className="relative">
+                    <MapPin
+                      className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      strokeWidth={2}
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Contoh: Bekasi / Tambun"
+                      value={regForm.city}
+                      onChange={(e) =>
+                        setRegForm({ ...regForm, city: e.target.value })
+                      }
+                      className="w-full bg-white text-gray-900 placeholder:text-gray-400 border border-gray-300 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Jenis Kelamin
+                  </label>
+                  <select
+                    value={regForm.gender}
+                    onChange={(e) =>
+                      setRegForm({ ...regForm, gender: e.target.value })
+                    }
+                    className="w-full bg-white text-gray-900 border border-gray-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                  >
+                    <option value="Laki-laki">Laki-laki</option>
+                    <option value="Perempuan">Perempuan</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Tanggal Ultah
+                  </label>
+                  <div className="relative">
+                    <Calendar
+                      className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      strokeWidth={2}
+                    />
+                    <input
+                      type="date"
+                      required
+                      value={regForm.birthDate}
+                      onChange={(e) =>
+                        setRegForm({ ...regForm, birthDate: e.target.value })
+                      }
+                      className="w-full bg-white text-gray-900 border border-gray-300 rounded-xl pl-8 pr-2.5 py-2 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm shadow-orange-500/25 mt-2 transition active:scale-[0.98] cursor-pointer"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2.5} />}
+                <span>{loading ? 'Mengirim OTP ke Email...' : 'Buat Akun'}</span>
+              </button>
+
+              <p className="text-center text-xs text-gray-500 pt-1">
+                Sudah punya akun?{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusMessage({ type: '', text: '' });
+                    setStep('login');
+                  }}
+                  className="text-orange-600 hover:text-red-600 font-bold hover:underline cursor-pointer transition"
+                >
+                  Kembali ke Login
+                </button>
+              </p>
+            </form>
+          )}
+
+          {/* ==================== TAMPILAN 3: VERIFIKASI EMAIL ==================== */}
+          {step === 'verify' && (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div className="bg-orange-50/70 p-3.5 rounded-2xl border border-orange-200/80 text-xs text-gray-700 leading-relaxed flex items-start gap-3">
+                <div className="w-8 h-8 rounded-xl bg-white border border-orange-200 text-orange-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <ShieldCheck className="w-4 h-4" strokeWidth={2.2} />
+                </div>
+                <p>
+                  Masukkan 6 digit kode verifikasi yang telah dikirim ke email{' '}
+                  <span className="font-bold text-gray-900 break-all">
+                    {registeredUser.email}
+                  </span>
+                  . Periksa juga folder <strong>Spam</strong> jika belum masuk ke Kotak Masuk. Kode berlaku 10 menit.
+                </p>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold text-gray-700">
+                    Kode OTP
+                  </label>
+                  <button
+                    type="button"
+                    disabled={loading || resendCooldown > 0}
+                    onClick={handleSendOtp}
+                    className="text-xs text-orange-600 hover:text-red-600 font-bold hover:underline disabled:text-gray-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed transition"
+                  >
+                    {resendCooldown > 0
+                      ? `Kirim ulang (${resendCooldown}d)`
+                      : 'Kirim ulang kode OTP'}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  placeholder="123456"
+                  value={otpInput}
+                  onChange={(e) =>
+                    setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))
+                  }
+                  className="w-full bg-white text-gray-900 placeholder:text-gray-300 border border-gray-300 rounded-xl px-4 py-3 text-center tracking-[0.45em] font-extrabold text-lg focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || otpInput.length !== 6}
+                className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm shadow-orange-500/25 transition active:scale-[0.98] cursor-pointer disabled:cursor-not-allowed"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2.5} />}
+                <span>
+                  {loading ? 'Memverifikasi...' : 'Verifikasi & Login Ulang'}
+                </span>
+              </button>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusMessage({ type: '', text: '' });
+                    setStep('login');
+                  }}
+                  className="inline-flex items-center gap-1 text-xs text-orange-600 hover:text-red-600 font-bold hover:underline cursor-pointer transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2.4} />
+                  Kembali ke Login
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

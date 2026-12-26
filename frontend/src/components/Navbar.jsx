@@ -1,5 +1,17 @@
 'use client';
 
+import {
+  Menu,
+  Search,
+  X,
+  Camera,
+  Heart,
+  ShoppingCart,
+  MessageCircle,
+  Plus,
+  ShoppingBag,
+} from 'lucide-react';
+
 export default function Navbar({
   searchQuery,
   setSearchQuery,
@@ -14,119 +26,166 @@ export default function Navbar({
   onOpenChat,
   onOpenSell,
 }) {
+  const formatBadge = (count) => (count > 99 ? '99+' : count);
+
   return (
-    <header className="bg-white sticky top-0 z-40 border-b border-gray-100">
-      <div className="max-w-5xl mx-auto px-4 h-16 flex items-center gap-2 sm:gap-2.5">
-        {/* Tombol Menu Garis Tiga */}
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.08)]">
+      <div className="max-w-6xl mx-auto px-3 sm:px-5 h-16 flex items-center gap-1.5 sm:gap-3">
+        {/* Tombol Menu */}
         <button
+          type="button"
           onClick={onOpenMenu}
-          className="p-1.5 text-gray-700 hover:bg-gray-100 rounded-lg cursor-pointer"
-          aria-label="Buka menu"
+          className="p-2 text-gray-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition active:scale-95 shrink-0 cursor-pointer"
+          aria-label="Buka menu kategori"
         >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
+          <Menu className="w-5 h-5" strokeWidth={2.2} />
         </button>
 
-        {/* Kolom Pencarian Kapsul Abu-abu */}
-        <div className="flex-1 flex items-center bg-gray-100 rounded-lg px-3 py-2">
-          <svg className="w-5 h-5 text-gray-400 mr-2 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
-          </svg>
+        {/* Identitas Brand (Desktop/Tablet) */}
+        <div className="hidden md:flex items-center gap-2.5 pr-1 shrink-0 select-none">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 via-orange-500 to-amber-500 text-white flex items-center justify-center shadow-sm shadow-orange-500/25">
+            <ShoppingBag className="w-5 h-5" strokeWidth={2.2} />
+          </div>
+          <div className="leading-tight">
+            <div className="text-[15px] font-extrabold tracking-tight text-gray-900">
+              Lapak{' '}
+              <span className="bg-gradient-to-r from-red-600 to-orange-500 bg-clip-text text-transparent">
+                CWE
+              </span>
+            </div>
+            <p className="text-[10px] font-medium text-gray-500 -mt-0.5 hidden lg:block">
+              Marketplace Kampus
+            </p>
+          </div>
+        </div>
+
+        {/* Kolom Pencarian Kapsul */}
+        <div className="flex-1 min-w-0 flex items-center bg-gray-100/90 hover:bg-gray-100 focus-within:bg-white border border-transparent focus-within:border-orange-400 focus-within:ring-4 focus-within:ring-orange-500/12 rounded-full pl-3.5 pr-2 py-1.5 transition-all duration-200 group">
+          <Search
+            className="w-4 h-4 text-gray-400 group-focus-within:text-orange-500 mr-2 shrink-0 transition-colors"
+            strokeWidth={2.2}
+          />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari di Lapak CWE..."
-            className="w-full bg-transparent text-sm text-gray-800 placeholder-gray-400 focus:outline-none"
+            placeholder="Cari buku, elektronik, makanan kos..."
+            className="w-full min-w-0 bg-transparent text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none py-0.5"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
-              className="text-gray-400 hover:text-gray-700 text-xs font-bold px-1.5 cursor-pointer"
+              className="p-1 text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 rounded-full transition active:scale-90 shrink-0 cursor-pointer"
+              aria-label="Hapus pencarian"
             >
-              ✕
+              <X className="w-3.5 h-3.5" strokeWidth={2.5} />
             </button>
           )}
           <button
+            type="button"
             onClick={onOpenSell}
             title="Pasang foto barang jualan"
-            className="text-gray-500 hover:text-teal-600 ml-1 shrink-0 cursor-pointer"
+            className="ml-1 p-1.5 text-gray-500 hover:text-orange-600 hover:bg-orange-50 rounded-full transition active:scale-90 shrink-0 cursor-pointer"
+            aria-label="Pasang foto barang jualan"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-              <circle cx="12" cy="13" r="3" />
-            </svg>
+            <Camera className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
 
-        {/* Ikon Wishlist (Hati) */}
-        <button
-          onClick={onOpenWishlist}
-          className="relative p-1.5 text-gray-700 hover:bg-gray-100 rounded-full cursor-pointer"
-          aria-label="Barang disukai"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-          </svg>
-          {wishlistCount > 0 && (
-            <span className="absolute top-1 right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
-              {wishlistCount}
-            </span>
-          )}
-        </button>
-
-        {/* Ikon Keranjang */}
-        <button
-          onClick={onOpenCart}
-          className="relative p-1.5 text-gray-700 hover:bg-gray-100 rounded-full cursor-pointer"
-          aria-label="Keranjang belanja"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-            />
-          </svg>
-          {cartCount > 0 && (
-            <span className="absolute top-1 right-1 bg-teal-600 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
-              {cartCount}
-            </span>
-          )}
-        </button>
-
-        {/* Ikon Chat */}
-        <button
-          onClick={onOpenChat}
-          className="relative p-1.5 text-gray-700 hover:bg-gray-100 rounded-full cursor-pointer"
-          aria-label="Pesan chat"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-          </svg>
-          {unreadChatCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
-          )}
-        </button>
-
-        {/* Tombol Masuk / Profil Akun */}
-        {currentUser ? (
+        {/* Grup Aksi Kanan */}
+        <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
+          {/* Wishlist */}
           <button
-            onClick={onOpenAuth}
-            title={`Masuk sebagai ${currentUser.name}`}
-            className="w-8 h-8 rounded-full bg-teal-600 text-white font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer"
+            type="button"
+            onClick={onOpenWishlist}
+            className="relative p-2 text-gray-600 hover:text-red-600 hover:bg-orange-50 rounded-full transition active:scale-95 cursor-pointer"
+            aria-label="Barang disukai"
+            title="Barang disukai"
           >
-            {currentUser.name.charAt(0).toUpperCase()}
+            <Heart className="w-5 h-5" strokeWidth={2} />
+            {wishlistCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 bg-gradient-to-r from-red-600 to-orange-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ring-2 ring-white leading-none">
+                {formatBadge(wishlistCount)}
+              </span>
+            )}
           </button>
-        ) : (
+
+          {/* Keranjang */}
           <button
-            onClick={onOpenAuth}
-            className="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-3 py-2 rounded-lg shrink-0 cursor-pointer"
+            type="button"
+            onClick={onOpenCart}
+            className="relative p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded-full transition active:scale-95 cursor-pointer"
+            aria-label="Keranjang belanja"
+            title="Keranjang"
           >
-            Masuk
+            <ShoppingCart className="w-5 h-5" strokeWidth={2} />
+            {cartCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 bg-gradient-to-r from-red-600 to-orange-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ring-2 ring-white leading-none">
+                {formatBadge(cartCount)}
+              </span>
+            )}
           </button>
-        )}
+
+          {/* Chat */}
+          <button
+            type="button"
+            onClick={onOpenChat}
+            className="relative p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded-full transition active:scale-95 cursor-pointer"
+            aria-label="Pesan chat"
+            title="Pesan chat"
+          >
+            <MessageCircle className="w-5 h-5" strokeWidth={2} />
+            {unreadChatCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ring-2 ring-white leading-none animate-pulse">
+                {formatBadge(unreadChatCount)}
+              </span>
+            )}
+          </button>
+
+          {/* Pemisah Tipis (Desktop) */}
+          <div className="hidden md:block w-px h-6 bg-gray-200 mx-1" />
+
+          {/* Profil / Masuk */}
+          {currentUser ? (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              title={`Akun ${currentUser.name || 'Pengguna'}`}
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden shrink-0 ring-2 ring-orange-200 hover:ring-orange-500 transition active:scale-95 cursor-pointer"
+            >
+              {currentUser.avatar ? (
+                <img
+                  src={currentUser.avatar}
+                  alt={currentUser.name || 'Profil'}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-red-600 to-orange-500 text-white font-bold text-xs flex items-center justify-center">
+                  {(currentUser.name || 'U').charAt(0).toUpperCase()}
+                </div>
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 text-xs font-bold px-3 sm:px-3.5 py-2 rounded-full transition active:scale-95 shrink-0 cursor-pointer"
+            >
+              Masuk
+            </button>
+          )}
+
+          {/* Tombol Utama + Jual Barang (Desktop) */}
+          <button
+            type="button"
+            onClick={onOpenSell}
+            className="hidden md:inline-flex items-center gap-1.5 ml-1 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-sm shadow-orange-500/25 hover:shadow-md hover:shadow-orange-500/30 transition-all active:scale-95 shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" strokeWidth={2.6} />
+            <span>Jual Barang</span>
+          </button>
+        </div>
       </div>
     </header>
   );
