@@ -3,6 +3,7 @@ import CsChatWidget from '@/components/CsChatWidget';
 
 
 import { supabase } from '../utils/supabaseClient';
+import AvatarCropModal from '../components/AvatarCropModal';
 import ProductStatsModal from '@/components/ProductStatsModal';
 import SellProductFlow from '@/components/SellProductFlow';
 import Navbar from '../components/Navbar';
@@ -42,7 +43,7 @@ import {
   Clock,
   Search,
   MessageCircle,
-    CheckCircle2,
+  CheckCircle2,
   ArrowLeft,
   Share2,
   MoreVertical,
@@ -74,6 +75,7 @@ import {
   LogOut,
   UserCheck,
   QrCode,
+  Camera,
 } from 'lucide-react';
 
 
@@ -526,6 +528,57 @@ export default function Home() {
   const [profilePriceSort, setProfilePriceSort] = useState('Default');
   const [isAccountDetailOpen, setIsAccountDetailOpen] = useState(false);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+
+  // Modal edit profil pengguna
+  const [avatarCropSource, setAvatarCropSource] = useState(null); // { src, fileName }
+  const [avatarPreview, setAvatarPreview] = useState('');
+  const [avatarFileName, setAvatarFileName] = useState('');
+
+  // Bersihkan preview sementara saat halaman Edit Profil ditutup
+  useEffect(() => {
+    if (!isEditProfileOpen) {
+      setAvatarCropSource(null);
+      setAvatarPreview('');
+      setAvatarFileName('');
+      setAvatarFile(null);
+    }
+  }, [isEditProfileOpen]);
+
+
+  // Bebaskan memori blob URL saat berubah atau unmount
+  useEffect(() => {
+    if (!avatarCropSource?.src?.startsWith('blob:')) return;
+    const url = avatarCropSource.src;
+    return () => URL.revokeObjectURL(url);
+  }, [avatarCropSource?.src]);
+
+  const handleSelectAvatarForCrop = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Pilih file gambar (JPG, PNG, atau WebP)');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Ukuran foto maksimal 10 MB');
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setAvatarCropSource({
+      src: objectUrl,
+      fileName: file.name || 'foto_profil.jpg',
+    });
+  };
+
+  const handleConfirmAvatarCrop = async ({ file, dataUrl, fileName }) => {
+    setAvatarPreview(dataUrl);
+    setAvatarFileName(fileName);
+    setAvatarCropSource(null);
+    await handleAvatarFileChange({ target: { files: [file], value: '' } });
+    showToast('Foto profil berhasil di-crop (1:1)');
+  };
+
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSubView, setSettingsSubView] = useState('menu');
   const [editProfileForm, setEditProfileForm] = useState({
@@ -1868,7 +1921,206 @@ const handleSaveProfile = async (e) => {
       {/* =========================================================
           HALAMAN 1 (FULL PAGE): KERANJANG BELANJA
           ========================================================= */}
-            {isCartOpen ? (
+                {isEditProfileOpen && currentUser ? (
+        <div className="min-h-screen bg-[#fafbfc] pb-16">
+          {/* Header sticky */}
+          <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-100">
+            <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditProfileOpen(false);
+                  setAvatarCropSource(null);
+                }}
+                className="inline-flex items-center gap-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-200/80 text-orange-700 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition active:scale-95 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" strokeWidth={2.3} />
+                <span>Kembali</span>
+              </button>
+
+              <h1 className="inline-flex items-center gap-2 font-extrabold text-sm sm:text-base text-gray-900">
+                <Edit3 className="w-4 h-4 text-orange-600" strokeWidth={2.3} />
+                <span>Edit Profil</span>
+              </h1>
+
+              <div className="w-[88px] sm:w-[98px]" />
+            </div>
+          </header>
+
+          {/* Kartu Form */}
+          <main className="max-w-[440px] mx-auto px-4 pt-8 sm:pt-10 animate-fade-up">
+            <form
+              onSubmit={handleSaveProfile}
+              className="bg-white border border-gray-200/75 rounded-3xl p-6 sm:p-7 shadow-[0_12px_36px_-18px_rgba(15,23,42,0.12)] space-y-5"
+            >
+              {/* Foto Profil */}
+              <div className="space-y-3">
+                <label className="block text-sm font-bold text-gray-900">
+                  Foto Profil
+                </label>
+
+                <input
+                  id="edit-profile-avatar-input"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleSelectAvatarForCrop}
+                  className="sr-only"
+                />
+
+                <div className="flex flex-col items-center gap-3.5 pt-1">
+                  <div className="relative">
+                    {avatarPreview ||
+                    editProfileForm.avatar ||
+                    currentUser.avatar ? (
+                      <img
+                        src={
+                          avatarPreview ||
+                          editProfileForm.avatar ||
+                          currentUser.avatar
+                        }
+                        alt={currentUser.name || 'Foto profil'}
+                        className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover ring-4 ring-white border border-gray-100 shadow-md bg-gray-100"
+                      />
+                    ) : (
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-red-600 to-orange-500 text-white font-extrabold text-3xl flex items-center justify-center ring-4 ring-white shadow-md">
+                        {(currentUser.name || 'U').charAt(0).toUpperCase()}
+                      </div>
+                    )}
+
+                    <label
+                      htmlFor="edit-profile-avatar-input"
+                      title="Ganti & crop foto profil"
+                      className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gradient-to-br from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white flex items-center justify-center border-2 border-white shadow-md transition active:scale-95 cursor-pointer"
+                    >
+                      <Camera className="w-4 h-4" strokeWidth={2.2} />
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-2.5 max-w-full">
+                    <label
+                      htmlFor="edit-profile-avatar-input"
+                      className="bg-red-50 hover:bg-red-100/80 border border-red-200/75 text-red-600 text-xs font-bold px-3.5 py-1.5 rounded-full transition cursor-pointer shrink-0"
+                    >
+                      Pilih Foto
+                    </label>
+                    <span className="text-xs text-gray-500 truncate max-w-[180px]">
+                      {avatarFileName ||
+                        (currentUser.avatar
+                          ? 'Foto saat ini (rasio 1:1)'
+                          : 'Belum ada foto dipilih')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Nama Tampilan */}
+              <div className="space-y-1.5">
+                <label className="block text-xs sm:text-sm font-bold text-gray-900">
+                  Nama Tampilan
+                </label>
+                <div className="relative group">
+                  <input
+                    type="text"
+                    required
+                    value={editProfileForm.name}
+                    onChange={(e) =>
+                      setEditProfileForm({
+                        ...editProfileForm,
+                        name: e.target.value,
+                      })
+                    }
+                    className="w-full bg-white text-gray-900 border border-gray-200 rounded-xl pl-4 pr-11 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 transition"
+                  />
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-orange-500 transition">
+                    {/* Ikon User + Pencil */}
+                    <svg
+                      className="w-[18px] h-[18px]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M11 20H4a2 2 0 0 1-2-2 5 5 0 0 1 5-5h4" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="m18.5 12.5 2.5 2.5-6 6H12.5v-2.5l6-6Z" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              {/* No. HP / WhatsApp */}
+              <div className="space-y-1.5">
+                <label className="block text-xs sm:text-sm font-bold text-gray-900">
+                  No. HP / WhatsApp
+                </label>
+                <div className="relative group">
+                  <input
+                    type="tel"
+                    value={editProfileForm.phone}
+                    onChange={(e) =>
+                      setEditProfileForm({
+                        ...editProfileForm,
+                        phone: e.target.value,
+                      })
+                    }
+                    className="w-full bg-white text-gray-900 border border-gray-200 rounded-xl pl-4 pr-11 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 transition"
+                  />
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition">
+                    {/* Ikon WhatsApp outline */}
+                    <svg
+                      className="w-[18px] h-[18px]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M3 21l1.65-3.8A9 9 0 1 1 7.4 20.1L3 21Z" />
+                      <path d="M9.5 9.2c.2-.4.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c-.1.1-.2.3-.1.5.4.8 1.3 1.7 2.2 2.1.2.1.4 0 .5-.1l.6-.6c.2-.2.4-.2.6-.1l1.5.7c.2.1.4.3.3.6-.1.6-.6 1.3-1.3 1.4-.9.2-2.2-.1-3.9-1.2-1.6-1-2.8-2.6-3.2-4-.3-1 0-1.7.4-2.1Z" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              {/* Lokasi / Kota */}
+              <div className="space-y-1.5">
+                <label className="block text-xs sm:text-sm font-bold text-gray-900">
+                  Lokasi / Kota
+                </label>
+                <div className="relative group">
+                  <input
+                    type="text"
+                    value={editProfileForm.city}
+                    onChange={(e) =>
+                      setEditProfileForm({
+                        ...editProfileForm,
+                        city: e.target.value,
+                      })
+                    }
+                    className="w-full bg-white text-gray-900 border border-gray-200 rounded-xl pl-4 pr-11 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 transition"
+                  />
+                  <MapPin
+                    className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 group-focus-within:text-orange-500 transition"
+                    strokeWidth={1.9}
+                  />
+                </div>
+              </div>
+
+              {/* Tombol Simpan */}
+              <button
+                type="submit"
+                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white text-sm font-bold shadow-lg shadow-orange-500/25 transition active:scale-[0.99] cursor-pointer mt-1"
+              >
+                Simpan Perubahan
+              </button>
+            </form>
+          </main>
+        </div>
+      ) : isCartOpen ? (
+
         <div className="min-h-screen bg-gray-50 pb-28">
           <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.08)]">
             <div className="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
@@ -4951,96 +5203,7 @@ const handleSaveProfile = async (e) => {
       )}
 
 
-      {/* MODAL EDIT PROFIL */}
-            {isEditProfileOpen && currentUser && (
-        <div
-          onClick={() => setIsEditProfileOpen(false)}
-          className="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-50 flex items-center justify-center p-4"
-        >
-          <form
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleSaveProfile}
-            className="bg-white text-gray-900 rounded-3xl max-w-md w-full p-5 shadow-2xl border border-gray-200/80 space-y-3.5 animate-fade-up"
-          >
-            <div className="flex justify-between items-center border-b border-gray-100 pb-3">
-              <h3 className="font-extrabold text-base inline-flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-orange-600" strokeWidth={2.3} />
-                <span>Edit Profil</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsEditProfileOpen(false)}
-                aria-label="Tutup"
-                className="p-1 rounded-lg text-gray-400 hover:text-gray-800 hover:bg-gray-100 transition cursor-pointer"
-              >
-                <X className="w-5 h-5" strokeWidth={2.2} />
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
-                Foto Profil
-              </label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarFileChange}
-                className="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100 file:cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
-                Nama Tampilan
-              </label>
-              <input
-                type="text"
-                required
-                value={editProfileForm.name}
-                onChange={(e) =>
-                  setEditProfileForm({ ...editProfileForm, name: e.target.value })
-                }
-                className="w-full bg-white text-gray-900 border border-gray-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
-                No. HP / WhatsApp
-              </label>
-              <input
-                type="tel"
-                value={editProfileForm.phone}
-                onChange={(e) =>
-                  setEditProfileForm({ ...editProfileForm, phone: e.target.value })
-                }
-                className="w-full bg-white text-gray-900 border border-gray-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1">
-                Lokasi / Kota
-              </label>
-              <input
-                type="text"
-                value={editProfileForm.city}
-                onChange={(e) =>
-                  setEditProfileForm({ ...editProfileForm, city: e.target.value })
-                }
-                className="w-full bg-white text-gray-900 border border-gray-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/12 transition"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm shadow-orange-500/20 transition cursor-pointer mt-2"
-            >
-              Simpan Perubahan
-            </button>
-          </form>
-        </div>
-      )}
+      
 
 
       {/* MODAL SETTING / PENGATURAN */}
@@ -5616,6 +5779,14 @@ const handleSaveProfile = async (e) => {
           </div>
         </div>
       )}
+
+      <AvatarCropModal
+        isOpen={Boolean(avatarCropSource)}
+        imageSrc={avatarCropSource?.src}
+        fileName={avatarCropSource?.fileName}
+        onCancel={() => setAvatarCropSource(null)}
+        onConfirm={handleConfirmAvatarCrop}
+      />
     </div>
   );
 };
