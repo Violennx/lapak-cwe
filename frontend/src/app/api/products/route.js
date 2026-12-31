@@ -15,6 +15,7 @@ export async function GET() {
         p.deskripsi AS description,
         p.lokasi AS location,
         p.stok AS stock,
+        COALESCE(p.jumlah_terjual, 0) AS soldCount,
         p.status_barang AS status,
         p.tanggal_upload,
         COALESCE(c.nama_kategori, 'Lainnya') AS category,
@@ -63,6 +64,8 @@ export async function GET() {
       return {
         ...rest,
         price: Number(item.price),
+        soldCount: Number(item.soldCount || 0),
+        isMultipleStock: String(item.description || '').toLowerCase().includes('stok tersedia lebih dari satu'),
         timeAgo: item.tanggal_upload
           ? new Date(item.tanggal_upload).toLocaleDateString('id-ID', {
               day: 'numeric',
@@ -209,7 +212,7 @@ export async function PUT(request) {
     }
 
     const [ownerRows] = await pool.query(
-      'SELECT id_user FROM products WHERE id_barang = ? LIMIT 1',
+      'SELECT id_user, status_barang, stok, COALESCE(jumlah_terjual, 0) AS jumlah_terjual FROM products WHERE id_barang = ? LIMIT 1',
       [id_barang]
     );
     if (ownerRows.length === 0) {
@@ -223,12 +226,41 @@ export async function PUT(request) {
     }
 
     if (status_barang && !name) {
+      const allowedStatuses = ['tersedia', 'dipesan', 'terjual'];
+      const nextStatus = String(status_barang).toLowerCase();
+      if (!allowedStatuses.includes(nextStatus)) {
+        return NextResponse.json(
+          { error: 'Status produk tidak valid.' },
+          { status: 400 }
+        );
+      }
+
+      const currentStatus = String(ownerRows[0].status_barang || '').toLowerCase();
+      const currentSold = Number(ownerRows[0].jumlah_terjual || 0);
+      let nextStock = Number(ownerRows[0].stok ?? 1);
+      let nextSoldCount = currentSold;
+
+      if (nextStatus === 'terjual') {
+        nextStock = 0;
+        if (currentStatus !== 'terjual') {
+          nextSoldCount = currentSold + 1;
+        }
+      } else if (nextStatus === 'tersedia') {
+        // Kembalikan ke tersedia tanpa mengubah deskripsi (tidak menyalakan stok > 1)
+        // dan tetap pertahankan riwayat jumlah_terjual
+        nextStock = 1;
+      }
+
       await pool.query(
-        'UPDATE products SET status_barang = ? WHERE id_barang = ?',
-        [status_barang, id_barang]
+        'UPDATE products SET status_barang = ?, stok = ?, jumlah_terjual = ? WHERE id_barang = ?',
+        [nextStatus, nextStock, nextSoldCount, id_barang]
       );
+
       return NextResponse.json({
-        message: `Status produk berhasil diubah menjadi ${status_barang}.`,
+        message: `Status produk berhasil diubah menjadi ${nextStatus}.`,
+        status_barang: nextStatus,
+        stock: nextStock,
+        soldCount: nextSoldCount,
       });
     }
 

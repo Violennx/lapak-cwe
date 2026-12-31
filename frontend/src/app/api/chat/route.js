@@ -232,10 +232,21 @@ export async function POST(request) {
         [id_room]
       );
       if (room.id_barang) {
-        await pool.query(
-          `UPDATE products SET status_barang = 'dipesan' WHERE id_barang = ?`,
+        const [prodRows] = await pool.query(
+          `SELECT deskripsi FROM products WHERE id_barang = ? LIMIT 1`,
           [room.id_barang]
         );
+        const isMultipleStock =
+          prodRows.length > 0 &&
+          String(prodRows[0].deskripsi || '')
+            .toLowerCase()
+            .includes('stok tersedia lebih dari satu');
+        if (!isMultipleStock) {
+          await pool.query(
+            `UPDATE products SET status_barang = 'dipesan' WHERE id_barang = ?`,
+            [room.id_barang]
+          );
+        }
       }
       await pool.query(
         `INSERT INTO chat_messages (id_room, id_pengirim, tipe_pesan, isi_pesan, nominal_tawaran) 
@@ -282,15 +293,36 @@ export async function POST(request) {
 
     // 7. PENJUAL TANDAI TERJUAL (MARK AS SOLD -> BUKA FITUR ULASAN)
     if (action === 'mark_sold') {
+      const [prevRoomRows] = await pool.query(
+        `SELECT status_tawaran FROM chat_rooms WHERE id_room = ? LIMIT 1`,
+        [id_room]
+      );
+      const alreadySoldRoom = prevRoomRows[0]?.status_tawaran === 'sold';
       await pool.query(
         `UPDATE chat_rooms SET status_tawaran = 'sold', updated_at = NOW() WHERE id_room = ?`,
         [id_room]
       );
-      if (room.id_barang) {
-        await pool.query(
-          `UPDATE products SET status_barang = 'terjual', stok = 0 WHERE id_barang = ?`,
+      if (room.id_barang && !alreadySoldRoom) {
+        const [prodRows] = await pool.query(
+          `SELECT deskripsi FROM products WHERE id_barang = ? LIMIT 1`,
           [room.id_barang]
         );
+        const isMultipleStock =
+          prodRows.length > 0 &&
+          String(prodRows[0].deskripsi || '')
+            .toLowerCase()
+            .includes('stok tersedia lebih dari satu');
+        if (isMultipleStock) {
+          await pool.query(
+            `UPDATE products SET status_barang = 'tersedia', stok = 1, jumlah_terjual = COALESCE(jumlah_terjual, 0) + 1 WHERE id_barang = ?`,
+            [room.id_barang]
+          );
+        } else {
+          await pool.query(
+            `UPDATE products SET status_barang = 'terjual', stok = 0, jumlah_terjual = COALESCE(jumlah_terjual, 0) + 1 WHERE id_barang = ?`,
+            [room.id_barang]
+          );
+        }
       }
       await pool.query(
         `INSERT INTO chat_messages (id_room, id_pengirim, tipe_pesan, isi_pesan) 

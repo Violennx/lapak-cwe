@@ -458,7 +458,19 @@ export default function Home() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal memperbarui status');
 
-      setSelectedProduct((prev) => (prev ? { ...prev, status: newStatus } : prev));
+      setSelectedProduct((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: data.status_barang || newStatus,
+              stock: data.stock !== undefined ? Number(data.stock) : prev.stock,
+              soldCount:
+                data.soldCount !== undefined
+                  ? Number(data.soldCount)
+                  : prev.soldCount,
+            }
+          : prev
+      );
       await fetchProductsFromDB();
       showToast(`✓ Status produk diubah menjadi ${newStatus.toUpperCase()}`);
     } catch (err) {
@@ -2791,6 +2803,7 @@ const handleSaveProfile = async (e) => {
                           </button>
                         )}
 
+                        {String(selectedProduct.status || '').toLowerCase() !== 'terjual' && (
                         <button
                           type="button"
                           onClick={() =>
@@ -2801,6 +2814,7 @@ const handleSaveProfile = async (e) => {
                           <Check className="w-4 h-4 text-gray-500" strokeWidth={2.3} />
                           Tandai Terjual
                         </button>
+                        )}
 
                         <div className="my-1.5 border-t border-gray-100" />
 
@@ -3108,6 +3122,15 @@ const handleSaveProfile = async (e) => {
                         suka
                       </span>
                     </button>
+
+                    {Number(selectedProduct.soldCount || 0) > 0 && (
+                      <div className="flex items-center gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" strokeWidth={2.2} />
+                        <span className="font-semibold text-gray-800">
+                          {Number(selectedProduct.soldCount)} terjual
+                        </span>
+                      </div>
+                    )}
 
                     <div className="flex items-center gap-2.5">
                       <Package className="w-4 h-4 text-gray-400 shrink-0" strokeWidth={2.1} />
