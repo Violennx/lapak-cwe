@@ -152,6 +152,9 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
       options: {
         redirectTo:
           typeof window !== 'undefined' ? window.location.origin : undefined,
+        queryParams: {
+          prompt: 'select_account',
+        },
       },
     });
 
