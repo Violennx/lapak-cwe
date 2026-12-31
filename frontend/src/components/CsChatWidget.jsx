@@ -53,6 +53,7 @@ export default function CsChatWidget({
   const [reviewReports, setReviewReports] = useState([]);
   const [isLoadingReports, setIsLoadingReports] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [previewImageUrl, setPreviewImageUrl] = useState(null);
 
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -124,6 +125,8 @@ export default function CsChatWidget({
 
         if (selectedUserId) {
           await fetchMessagesForUser(selectedUserId);
+        } else {
+          setMessages([]);
         }
       } else {
         await fetchMessagesForUser(myUserId);
@@ -209,11 +212,30 @@ export default function CsChatWidget({
   }, [myUserId, isAdmin]);
 
   useEffect(() => {
-    if (!isAdmin) {
+    setMessages([]);
+    setSelectedUserId(null);
+    setDraft('');
+    setAttachedImage(null);
+    setAttachedFile(null);
+    setPreviewImageUrl(null);
+    setUploadError('');
+    if (isAdmin) {
+      setConversations([]);
+      setAdminView('list');
+    } else {
       setActiveTab('customer');
       setAdminView('room');
     }
-  }, [isAdmin]);
+  }, [isAdmin, myUserId]);
+
+  useEffect(() => {
+    if (!previewImageUrl) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setPreviewImageUrl(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previewImageUrl]);
 
   useEffect(() => {
     if (
@@ -227,6 +249,7 @@ export default function CsChatWidget({
 
   const handleOpenCustomerRoom = async (userId) => {
     setSelectedUserId(userId);
+    setMessages([]);
     setAdminView('room');
     setIsLoadingChat(true);
     try {
@@ -401,10 +424,12 @@ export default function CsChatWidget({
   };
 
   const showRoom =
-    !isAdmin || (activeTab === 'customer' && adminView === 'room');
+    !isAdmin ||
+    (activeTab === 'customer' && adminView === 'room' && Boolean(selectedUserId));
   const totalBadge = isAdmin ? unreadCount + reviewReports.length : unreadCount;
 
   return (
+    <>
     <div className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-6 right-3 md:right-4 z-50 flex flex-col items-end gap-2 md:gap-2.5">
       {isOpen && (
         <div className="w-[calc(100vw-24px)] max-w-[380px] h-[min(470px,calc(100dvh-180px))] md:h-[470px] bg-white border border-gray-200/90 rounded-2xl shadow-2xl shadow-slate-900/15 overflow-hidden flex flex-col">
@@ -443,6 +468,8 @@ export default function CsChatWidget({
                 onClick={() => {
                   setActiveTab('customer');
                   setAdminView('list');
+                  setSelectedUserId(null);
+                  setMessages([]);
                 }}
                 className={`py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
                   activeTab === 'customer'
@@ -565,11 +592,19 @@ export default function CsChatWidget({
                                 Ulasan menyertakan video
                               </span>
                             ) : (
-                              <img
-                                src={rep.media_url}
-                                alt="Media ulasan dilaporkan"
-                                className="w-20 h-20 object-cover rounded-lg border border-gray-200"
-                              />
+                              <button
+                                type="button"
+                                onClick={() => setPreviewImageUrl(rep.media_url)}
+                                className="block rounded-lg overflow-hidden border border-gray-200 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-orange-400"
+                                title="Klik untuk lihat pratinjau penuh"
+                                aria-label="Lihat pratinjau penuh media ulasan"
+                              >
+                                <img
+                                  src={rep.media_url}
+                                  alt="Media ulasan dilaporkan"
+                                  className="w-20 h-20 object-cover hover:brightness-95 transition"
+                                />
+                              </button>
                             )}
                           </div>
                         )}
@@ -615,7 +650,7 @@ export default function CsChatWidget({
                 </div>
               )}
             </div>
-          ) : isAdmin && adminView === 'list' ? (
+          ) : isAdmin && (adminView === 'list' || !selectedUserId) ? (
             <div className="divide-y divide-gray-100 overflow-y-auto flex-1 min-h-0 bg-white">
               {!myUserId ? (
                 <p className="text-xs text-gray-500 py-10 text-center px-4">
@@ -631,8 +666,8 @@ export default function CsChatWidget({
                 </p>
               ) : (
                 conversations.map((c) => {
-                  const name = c.nama || `User #${c.id_user}`;
-                  const initial = name.trim().charAt(0).toUpperCase() || 'U';
+                  const emailLabel = c.email?.trim() || `User #${c.id_user}`;
+                  const initial = emailLabel.charAt(0).toUpperCase() || 'U';
                   const unread = Number(c.unread_count || 0);
                   return (
                     <button
@@ -646,8 +681,11 @@ export default function CsChatWidget({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-bold text-gray-900 truncate">
-                            {name}
+                          <p
+                            className="text-xs font-bold text-gray-900 truncate"
+                            title={emailLabel}
+                          >
+                            {emailLabel}
                           </p>
                           <span className="text-[10px] text-gray-400 shrink-0 whitespace-nowrap">
                             {formatTimeLabel(c.last_time)}
@@ -673,16 +711,23 @@ export default function CsChatWidget({
                 <div className="h-10 px-3 border-b border-gray-200/80 bg-gray-50 flex items-center justify-between gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setAdminView('list')}
+                    onClick={() => {
+                      setAdminView('list');
+                      setSelectedUserId(null);
+                      setMessages([]);
+                    }}
                     className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-red-600 cursor-pointer shrink-0 whitespace-nowrap transition"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2.4} />
                     Kembali
                   </button>
-                  <span className="text-xs font-bold text-gray-900 truncate">
-                    {selectedConversation?.nama || `Pelanggan #${selectedUserId}`}
+                  <span
+                    className="text-xs font-bold text-gray-900 truncate flex-1 text-right"
+                    title={selectedConversation?.email || undefined}
+                  >
+                    {selectedConversation?.email?.trim() ||
+                      (selectedUserId ? `User #${selectedUserId}` : 'Pilih Pelanggan')}
                   </span>
-                  <span className="w-12 shrink-0" />
                 </div>
               )}
 
@@ -715,11 +760,19 @@ export default function CsChatWidget({
                         }`}
                       >
                         {m.gambar_url && (
-                          <img
-                            src={m.gambar_url}
-                            alt="Lampiran laporan"
-                            className="w-full max-h-36 object-cover rounded-lg mb-1.5"
-                          />
+                          <button
+                            type="button"
+                            onClick={() => setPreviewImageUrl(m.gambar_url)}
+                            className="block w-full mb-1.5 rounded-lg overflow-hidden cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-white/70"
+                            title="Klik untuk lihat pratinjau penuh"
+                            aria-label="Lihat pratinjau penuh gambar"
+                          >
+                            <img
+                              src={m.gambar_url}
+                              alt="Lampiran laporan"
+                              className="w-full max-h-36 object-cover hover:brightness-95 transition"
+                            />
+                          </button>
                         )}
                         {bodyText && (
                           <p className="whitespace-pre-wrap break-words leading-relaxed">
@@ -846,7 +899,15 @@ export default function CsChatWidget({
 
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => {
+          if (!isOpen && isAdmin) {
+            setActiveTab('customer');
+            setAdminView('list');
+            setSelectedUserId(null);
+            setMessages([]);
+          }
+          setIsOpen((prev) => !prev);
+        }}
         className="relative w-11 h-11 md:w-12 md:h-12 rounded-full bg-gradient-to-br from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white shadow-md shadow-orange-500/30 md:shadow-lg md:shadow-orange-500/35 ring-2 ring-white/90 md:ring-0 flex items-center justify-center cursor-pointer transition active:scale-95 shrink-0"
         aria-label="Buka panel CS"
       >
@@ -862,5 +923,45 @@ export default function CsChatWidget({
         )}
       </button>
     </div>
+
+    {previewImageUrl && (
+      <div
+        onClick={() => setPreviewImageUrl(null)}
+        className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-xs flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pratinjau penuh gambar"
+      >
+        <div className="fixed top-4 right-4 flex items-center gap-2 z-10">
+          {/^https?:\/\//i.test(previewImageUrl) && (
+            <a
+              href={previewImageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/20 transition"
+            >
+              <ExternalLink className="w-3.5 h-3.5" strokeWidth={2.2} />
+              Buka Asli
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => setPreviewImageUrl(null)}
+            className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/20 flex items-center justify-center cursor-pointer transition"
+            aria-label="Tutup pratinjau gambar"
+          >
+            <X className="w-4 h-4" strokeWidth={2.4} />
+          </button>
+        </div>
+        <img
+          src={previewImageUrl}
+          alt="Pratinjau penuh lampiran laporan"
+          onClick={(e) => e.stopPropagation()}
+          className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl select-none"
+        />
+      </div>
+    )}
+    </>
   );
 }
