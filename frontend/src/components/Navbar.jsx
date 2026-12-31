@@ -30,24 +30,24 @@ export default function Navbar({
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.08)]">
-      <div className="max-w-6xl mx-auto px-3 sm:px-5 h-16 flex items-center gap-1.5 sm:gap-3">
+      <div className="max-w-6xl mx-auto px-3 sm:px-5 py-2 md:py-0 md:h-16 flex flex-wrap md:flex-nowrap items-center gap-x-1.5 sm:gap-x-3 gap-y-2">
         {/* Tombol Menu */}
         <button
           type="button"
           onClick={onOpenMenu}
-          className="p-2 text-gray-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition active:scale-95 shrink-0 cursor-pointer"
+          className="order-1 p-1.5 sm:p-2 text-gray-700 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition active:scale-95 shrink-0 cursor-pointer"
           aria-label="Buka menu kategori"
         >
           <Menu className="w-5 h-5" strokeWidth={2.2} />
         </button>
 
         {/* Identitas Brand (Desktop/Tablet) */}
-        <div className="hidden md:flex items-center gap-2.5 pr-1 shrink-0 select-none">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 via-orange-500 to-amber-500 text-white flex items-center justify-center shadow-sm shadow-orange-500/25">
-            <ShoppingBag className="w-5 h-5" strokeWidth={2.2} />
+        <div className="order-2 flex items-center gap-2 md:gap-2.5 mr-auto md:mr-0 md:pr-1 shrink-0 select-none">
+          <div className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-gradient-to-br from-red-600 via-orange-500 to-amber-500 text-white flex items-center justify-center shadow-sm shadow-orange-500/25">
+            <ShoppingBag className="w-4 h-4 md:w-5 md:h-5" strokeWidth={2.2} />
           </div>
           <div className="leading-tight">
-            <div className="text-[15px] font-extrabold tracking-tight text-gray-900">
+            <div className="text-sm md:text-[15px] font-extrabold tracking-tight text-gray-900 whitespace-nowrap">
               Lapak{' '}
               <span className="bg-gradient-to-r from-red-600 to-orange-500 bg-clip-text text-transparent">
                 CWE
@@ -60,7 +60,7 @@ export default function Navbar({
         </div>
 
         {/* Kolom Pencarian Kapsul */}
-        <div className="flex-1 min-w-0 flex items-center bg-gray-100/90 hover:bg-gray-100 focus-within:bg-white border border-transparent focus-within:border-orange-400 focus-within:ring-4 focus-within:ring-orange-500/12 rounded-full pl-3.5 pr-2 py-1.5 transition-all duration-200 group">
+        <div className="order-4 md:order-3 w-full basis-full md:basis-auto md:w-auto md:flex-1 min-w-0 flex items-center bg-gray-100/90 hover:bg-gray-100 focus-within:bg-white border border-transparent focus-within:border-orange-400 focus-within:ring-4 focus-within:ring-orange-500/12 rounded-full pl-3.5 pr-1.5 sm:pr-2 py-1 sm:py-1.5 transition-all duration-200 group">
           <Search
             className="w-4 h-4 text-gray-400 group-focus-within:text-orange-500 mr-2 shrink-0 transition-colors"
             strokeWidth={2.2}
@@ -86,7 +86,7 @@ export default function Navbar({
             type="button"
             onClick={onOpenSell}
             title="Pasang foto barang jualan"
-            className="ml-1 p-1.5 text-gray-500 hover:text-orange-600 hover:bg-orange-50 rounded-full transition active:scale-90 shrink-0 cursor-pointer"
+            className="ml-0.5 sm:ml-1 p-1 sm:p-1.5 text-gray-500 hover:text-orange-600 hover:bg-orange-50 rounded-full transition active:scale-90 shrink-0 cursor-pointer"
             aria-label="Pasang foto barang jualan"
           >
             <Camera className="w-4 h-4" strokeWidth={2} />
@@ -94,18 +94,18 @@ export default function Navbar({
         </div>
 
         {/* Grup Aksi Kanan */}
-        <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
+        <div className="order-3 md:order-4 flex items-center gap-0.5 sm:gap-1.5 shrink-0">
           {/* Wishlist */}
           <button
             type="button"
             onClick={onOpenWishlist}
-            className="relative p-2 text-gray-600 hover:text-red-600 hover:bg-orange-50 rounded-full transition active:scale-95 cursor-pointer"
+            className="relative p-1.5 sm:p-2 text-gray-600 hover:text-red-600 hover:bg-orange-50 rounded-full transition active:scale-95 cursor-pointer"
             aria-label="Barang disukai"
             title="Barang disukai"
           >
             <Heart className="w-5 h-5" strokeWidth={2} />
             {wishlistCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 bg-gradient-to-r from-red-600 to-orange-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ring-2 ring-white leading-none">
+              <span className="absolute -top-0.5 -right-0.5 sm:top-0.5 sm:right-0.5 min-w-[16px] h-[16px] sm:min-w-[17px] sm:h-[17px] px-1 bg-gradient-to-r from-red-600 to-orange-500 text-white text-[9px] sm:text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ring-2 ring-white leading-none">
                 {formatBadge(wishlistCount)}
               </span>
             )}
@@ -115,13 +115,13 @@ export default function Navbar({
           <button
             type="button"
             onClick={onOpenCart}
-            className="relative p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded-full transition active:scale-95 cursor-pointer"
+            className="relative p-1.5 sm:p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded-full transition active:scale-95 cursor-pointer"
             aria-label="Keranjang belanja"
             title="Keranjang"
           >
             <ShoppingCart className="w-5 h-5" strokeWidth={2} />
             {cartCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 bg-gradient-to-r from-red-600 to-orange-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ring-2 ring-white leading-none">
+              <span className="absolute -top-0.5 -right-0.5 sm:top-0.5 sm:right-0.5 min-w-[16px] h-[16px] sm:min-w-[17px] sm:h-[17px] px-1 bg-gradient-to-r from-red-600 to-orange-500 text-white text-[9px] sm:text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ring-2 ring-white leading-none">
                 {formatBadge(cartCount)}
               </span>
             )}
@@ -131,13 +131,13 @@ export default function Navbar({
           <button
             type="button"
             onClick={onOpenChat}
-            className="relative p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded-full transition active:scale-95 cursor-pointer"
+            className="relative p-1.5 sm:p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded-full transition active:scale-95 cursor-pointer"
             aria-label="Pesan chat"
             title="Pesan chat"
           >
             <MessageCircle className="w-5 h-5" strokeWidth={2} />
             {unreadChatCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ring-2 ring-white leading-none animate-pulse">
+              <span className="absolute -top-0.5 -right-0.5 sm:top-0.5 sm:right-0.5 min-w-[16px] h-[16px] sm:min-w-[17px] sm:h-[17px] px-1 bg-red-600 text-white text-[9px] sm:text-[10px] font-bold rounded-full flex items-center justify-center shadow-xs ring-2 ring-white leading-none animate-pulse">
                 {formatBadge(unreadChatCount)}
               </span>
             )}
@@ -152,7 +152,7 @@ export default function Navbar({
               type="button"
               onClick={onOpenAuth}
               title={`Akun ${currentUser.name || 'Pengguna'}`}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden shrink-0 ring-2 ring-orange-200 hover:ring-orange-500 transition active:scale-95 cursor-pointer"
+              className="ml-1 sm:ml-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden shrink-0 ring-2 ring-orange-200 hover:ring-orange-500 transition active:scale-95 cursor-pointer"
             >
               {currentUser.avatar ? (
                 <img
@@ -170,7 +170,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 text-xs font-bold px-3 sm:px-3.5 py-2 rounded-full transition active:scale-95 shrink-0 cursor-pointer"
+              className="ml-1 sm:ml-0 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full transition active:scale-95 shrink-0 cursor-pointer"
             >
               Masuk
             </button>

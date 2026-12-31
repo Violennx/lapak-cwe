@@ -381,9 +381,9 @@ export default function CsChatWidget({
   const totalBadge = isAdmin ? unreadCount + reviewReports.length : unreadCount;
 
   return (
-    <div className="fixed bottom-20 md:bottom-6 right-4 z-50 flex flex-col items-end gap-2.5">
+    <div className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-6 right-3 md:right-4 z-50 flex flex-col items-end gap-2 md:gap-2.5">
       {isOpen && (
-        <div className="w-[340px] sm:w-[380px] h-[470px] bg-white border border-gray-200/90 rounded-2xl shadow-2xl shadow-slate-900/15 overflow-hidden flex flex-col">
+        <div className="w-[calc(100vw-24px)] max-w-[380px] h-[min(470px,calc(100dvh-180px))] md:h-[470px] bg-white border border-gray-200/90 rounded-2xl shadow-2xl shadow-slate-900/15 overflow-hidden flex flex-col">
           {/* Header */}
           <div className="px-4 py-3 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -806,16 +806,16 @@ export default function CsChatWidget({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative w-12 h-12 rounded-full bg-gradient-to-br from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white shadow-lg shadow-orange-500/35 flex items-center justify-center cursor-pointer transition active:scale-95 shrink-0"
+        className="relative w-11 h-11 md:w-12 md:h-12 rounded-full bg-gradient-to-br from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white shadow-md shadow-orange-500/30 md:shadow-lg md:shadow-orange-500/35 ring-2 ring-white/90 md:ring-0 flex items-center justify-center cursor-pointer transition active:scale-95 shrink-0"
         aria-label="Buka panel CS"
       >
         {isOpen ? (
-          <X className="w-5 h-5" strokeWidth={2.5} />
+          <X className="w-[19px] h-[19px] md:w-5 md:h-5" strokeWidth={2.5} />
         ) : (
-          <Headphones className="w-5 h-5" strokeWidth={2.2} />
+          <Headphones className="w-[19px] h-[19px] md:w-5 md:h-5" strokeWidth={2.2} />
         )}
         {!isOpen && totalBadge > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-gray-900 text-white text-[10px] font-bold flex items-center justify-center shadow ring-2 ring-white">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] md:min-w-5 md:h-5 px-1 rounded-full bg-gray-900 text-white text-[9px] md:text-[10px] font-bold flex items-center justify-center shadow ring-2 ring-white">
             {totalBadge > 99 ? '99+' : totalBadge}
           </span>
         )}

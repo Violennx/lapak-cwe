@@ -3250,7 +3250,7 @@ const handleSaveProfile = async (e) => {
                     <button
                       type="button"
                       onClick={() => handleOpenSellerProfile(selectedProduct.store)}
-                      className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-600 hover:text-red-600 transition cursor-pointer"
+                      className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-600 hover:text-red-600 transition cursor-pointer whitespace-nowrap shrink-0"
                     >
                       Lihat {currentSellerItemsCount} barang
                       <ChevronRight className="w-4 h-4" strokeWidth={2.3} />
@@ -3291,11 +3291,11 @@ const handleSaveProfile = async (e) => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 bg-orange-100/80 text-orange-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 bg-orange-100/80 text-orange-800 text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
                             <Zap className="w-3 h-3" strokeWidth={2.3} />
                             {currentSellerProfile?.responseStatus || 'Sangat Responsif'}
                           </span>
-                          <span className="inline-flex items-center gap-1 bg-white border border-gray-200 text-gray-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 bg-white border border-gray-200 text-gray-700 text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap">
                             <Users className="w-3 h-3 text-gray-400" strokeWidth={2.2} />
                             {currentSellerFollowersCount.toLocaleString('id-ID')} Pengikut
                           </span>
@@ -3966,58 +3966,58 @@ const handleSaveProfile = async (e) => {
             
                         {/* TAMPILAN 1: JELAJAHI */}
             {activeNav === 'Jelajahi' && (
-              <div className="space-y-6 sm:space-y-7 animate-fade-up">
+              <div className="space-y-4 sm:space-y-7 animate-fade-up">
                 {/* Hero Banner Gradien Merah - Oranye */}
-                <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white p-5 sm:p-7 shadow-lg shadow-orange-500/20">
+                <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white p-4 sm:p-7 shadow-lg shadow-orange-500/20">
                   {/* Aksen Dekoratif Latar */}
                   <div className="pointer-events-none absolute -right-14 -top-14 w-52 h-52 rounded-full bg-white/15 blur-2xl" />
                   <div className="pointer-events-none absolute right-24 -bottom-16 w-44 h-44 rounded-full bg-amber-300/25 blur-2xl" />
 
-                  <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                    <div className="max-w-xl space-y-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-xs border border-white/25 text-[11px] font-semibold px-2.5 py-1 rounded-full">
+                  <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-5">
+                    <div className="max-w-xl space-y-2 sm:space-y-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-xs border border-white/25 text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full whitespace-nowrap">
                           <ShoppingBag className="w-3 h-3" strokeWidth={2.4} />
                           Lapak CWE Campus
                         </span>
                         <button
                           type="button"
                           onClick={openRulesInfoOnly}
-                          className="inline-flex items-center gap-1 bg-amber-300 hover:bg-amber-200 text-gray-900 text-[11px] font-bold px-2.5 py-1 rounded-full transition active:scale-95 cursor-pointer"
+                          className="inline-flex items-center gap-1 bg-amber-300 hover:bg-amber-200 text-gray-900 text-[10px] sm:text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full whitespace-nowrap transition active:scale-95 cursor-pointer"
                         >
                           <ShieldAlert className="w-3.5 h-3.5" strokeWidth={2.3} />
                           Aturan & Barang Terlarang
                         </button>
                       </div>
 
-                      <h1 className="text-xl sm:text-2xl lg:text-[28px] font-extrabold tracking-tight leading-tight">
+                      <h1 className="text-lg sm:text-2xl lg:text-[28px] font-extrabold tracking-tight leading-snug sm:leading-tight text-balance">
                         Saatnya lapak kamu lebih cepat laku
                       </h1>
-                      <p className="text-xs sm:text-sm text-orange-50/95 leading-relaxed max-w-lg">
+                      <p className="text-[11.5px] sm:text-sm text-orange-50/95 leading-snug sm:leading-relaxed max-w-lg">
                         Jual barang bekas kuliah, makanan kosan, atau usaha mahasiswa langsung ke teman sekampus.
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-white/95">
-                        <span className="inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-full">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5 sm:pt-1 text-[10px] sm:text-[11px] font-medium text-white/95">
+                        <span className="inline-flex items-center gap-1 bg-black/15 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full whitespace-nowrap">
                           <MessageCircle className="w-3 h-3" strokeWidth={2.2} />
                           Negosiasi via Chat
                         </span>
-                        <span className="inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-full">
+                        <span className="inline-flex items-center gap-1 bg-black/15 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full whitespace-nowrap">
                           <MapPin className="w-3 h-3" strokeWidth={2.2} />
                           COD Area Kampus
                         </span>
-                        <span className="inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-full">
+                        <span className="inline-flex items-center gap-1 bg-black/15 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full whitespace-nowrap">
                           <CheckCircle2 className="w-3 h-3" strokeWidth={2.2} />
                           Satu Akun Beli & Jual
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-2 shrink-0 self-start sm:self-center">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-col gap-2 w-full sm:w-auto shrink-0 sm:self-center">
                       <button
                         type="button"
                         onClick={triggerSellFlow}
-                        className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-orange-50 text-red-600 font-extrabold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md shadow-red-900/15 transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-orange-50 text-red-600 font-extrabold text-xs sm:text-sm px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl whitespace-nowrap shadow-md shadow-red-900/15 transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
                       >
                         <Plus className="w-4 h-4" strokeWidth={2.8} />
                         Pasang Iklan
@@ -4028,7 +4028,7 @@ const handleSaveProfile = async (e) => {
                           setSelectedCategory('Semua');
                           setActiveNav('Untuk Anda');
                         }}
-                        className="inline-flex items-center justify-center gap-1 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold text-xs px-4 py-2 rounded-xl transition active:scale-95 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold text-xs px-3 sm:px-4 py-2.5 sm:py-2 rounded-xl whitespace-nowrap transition active:scale-95 cursor-pointer"
                       >
                         Jelajahi Katalog
                         <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.3} />
@@ -4177,19 +4177,19 @@ const handleSaveProfile = async (e) => {
                   </section>
                 ) : (
                   /* Tampilan Terkurasi Khas Halaman Jelajahi (Carousel Horizontal) */
-                  <div className="space-y-8 pb-4">
+                  <div className="space-y-6 sm:space-y-8 pb-20 md:pb-4">
                     {/* Section 1: Baru Diunggah */}
                     <section>
                       <div className="flex items-center justify-between gap-2 mb-3.5">
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
                             <Clock className="w-4 h-4" strokeWidth={2.4} />
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <h2 className="text-base sm:text-lg font-extrabold text-gray-900 leading-tight">
                               Baru Diunggah
                             </h2>
-                            <p className="text-[11px] text-gray-500">
+                            <p className="text-[11px] text-gray-500 truncate sm:whitespace-normal">
                               Barang terbaru dari mahasiswa & sekitar kampus
                             </p>
                           </div>
@@ -4217,7 +4217,7 @@ const handleSaveProfile = async (e) => {
                           <button
                             type="button"
                             onClick={() => setActiveNav('Untuk Anda')}
-                            className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-600 hover:text-red-600 transition cursor-pointer"
+                            className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-600 hover:text-red-600 transition cursor-pointer whitespace-nowrap shrink-0"
                           >
                             Lihat Semua
                             <ChevronRight className="w-4 h-4" strokeWidth={2.4} />
@@ -4653,32 +4653,32 @@ const handleSaveProfile = async (e) => {
                           {/* KARTU PROFIL */}
                           <div className="overflow-hidden bg-white border border-gray-200/80 rounded-2xl sm:rounded-3xl shadow-xs">
                             <div className="h-2 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500" />
-                            <div className="p-4 sm:p-6 space-y-4">
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                            <div className="p-3.5 sm:p-6 space-y-3.5 sm:space-y-4">
+                              <div className="flex items-start justify-between gap-2 sm:gap-3">
+                                <div className="flex items-start gap-2.5 sm:gap-4 min-w-0 flex-1">
                                   {currentUser.avatar ? (
                                     <img
                                       src={currentUser.avatar}
                                       alt={currentUser.name}
-                                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-orange-100 shadow-xs shrink-0"
+                                      className="w-14 h-14 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-orange-100 shadow-xs shrink-0"
                                     />
                                   ) : (
-                                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-red-600 to-orange-500 text-white font-extrabold text-2xl sm:text-3xl flex items-center justify-center shadow-sm shadow-orange-500/20 shrink-0">
+                                    <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-red-600 to-orange-500 text-white font-extrabold text-xl sm:text-3xl flex items-center justify-center shadow-sm shadow-orange-500/20 shrink-0">
                                       {currentUser.name.charAt(0).toUpperCase()}
                                     </div>
                                   )}
 
                                   <div className="min-w-0 space-y-1.5">
-                                    <h1 className="text-base sm:text-xl font-extrabold text-gray-900 tracking-tight truncate">
+                                    <h1 className="text-[15px] sm:text-xl font-extrabold text-gray-900 tracking-tight leading-snug line-clamp-2 sm:line-clamp-none sm:truncate">
                                       {currentUser.name}
                                     </h1>
 
-                                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                                      <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200/80 text-amber-800 font-bold px-2 py-0.5 rounded-full">
+                                    <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs">
+                                      <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200/80 text-amber-800 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
                                         <Star className="w-3 h-3 fill-amber-400 text-amber-400" strokeWidth={2} />
                                         {myAvgRating}
                                       </span>
-                                      <span className="inline-flex items-center gap-1 bg-orange-50 border border-orange-200/80 text-orange-700 font-semibold px-2 py-0.5 rounded-full">
+                                      <span className="inline-flex items-center gap-1 bg-orange-50 border border-orange-200/80 text-orange-700 font-semibold px-2 py-0.5 rounded-full whitespace-nowrap">
                                         <Zap className="w-3 h-3" strokeWidth={2.3} />
                                         Sangat Responsif
                                       </span>
@@ -4693,7 +4693,7 @@ const handleSaveProfile = async (e) => {
                                             : BadgeCheck;
                                         return (
                                           <span
-                                            className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${tier.cls}`}
+                                            className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap ${tier.cls}`}
                                           >
                                             <TierIcon className="w-3 h-3" strokeWidth={2.3} />
                                             {tier.name}
@@ -4719,9 +4719,9 @@ const handleSaveProfile = async (e) => {
                                 <button
                                   type="button"
                                   onClick={() => setIsAccountDetailOpen(true)}
-                                  className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-700 hover:text-orange-800 bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-xl border border-orange-200 shrink-0 transition cursor-pointer"
+                                  className="inline-flex items-center gap-0.5 text-[11px] sm:text-xs font-bold text-orange-700 hover:text-orange-800 bg-orange-50 hover:bg-orange-100 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border border-orange-200 shrink-0 whitespace-nowrap transition cursor-pointer"
                                 >
-                                  <span>Detail akun</span>
+                                  <span className="sm:hidden">Detail</span><span className="hidden sm:inline">Detail akun</span>
                                   <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.4} />
                                 </button>
                               </div>
@@ -4759,18 +4759,18 @@ const handleSaveProfile = async (e) => {
                                 </div>
                               </div>
 
-                              <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1">
+                              <div className="grid grid-cols-[1fr_1fr_auto] sm:grid-cols-3 gap-2 sm:gap-3 pt-1">
                                 <button
                                   type="button"
                                   onClick={openEditProfile}
-                                  className="py-2.5 px-3 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold text-xs text-center transition active:scale-95 cursor-pointer"
+                                  className="py-2.5 px-2 sm:px-3 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold text-xs text-center whitespace-nowrap transition active:scale-95 cursor-pointer"
                                 >
                                   Edit Profil
                                 </button>
                                 <button
                                   type="button"
                                   onClick={handleShareProfile}
-                                  className="py-2.5 px-3 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold text-xs text-center transition active:scale-95 cursor-pointer"
+                                  className="py-2.5 px-2 sm:px-3 rounded-xl border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold text-xs text-center whitespace-nowrap transition active:scale-95 cursor-pointer"
                                 >
                                   Share Profil
                                 </button>
@@ -4780,10 +4780,10 @@ const handleSaveProfile = async (e) => {
                                     setSettingsSubView('menu');
                                     setIsSettingsOpen(true);
                                   }}
-                                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white font-bold text-xs shadow-sm shadow-orange-500/20 transition active:scale-95 cursor-pointer truncate"
+                                  aria-label="Pengaturan" title="Pengaturan" className="inline-flex items-center justify-center gap-1.5 w-10 sm:w-auto py-2.5 px-0 sm:px-3 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white font-bold text-xs shadow-sm shadow-orange-500/20 transition active:scale-95 cursor-pointer sm:truncate"
                                 >
                                   <Settings className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
-                                  <span className="truncate">Pengaturan</span>
+                                  <span className="hidden sm:inline truncate">Pengaturan</span>
                                 </button>
                               </div>
                             </div>
@@ -4865,7 +4865,7 @@ const handleSaveProfile = async (e) => {
                               <button
                                 type="button"
                                 onClick={() => setActiveNav('Jelajahi')}
-                                className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-600 hover:text-red-600 transition cursor-pointer shrink-0"
+                                className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-600 hover:text-red-600 transition cursor-pointer whitespace-nowrap shrink-0 shrink-0"
                               >
                                 <span>Lihat Semua</span>
                                 <ChevronRight className="w-4 h-4" strokeWidth={2.4} />
