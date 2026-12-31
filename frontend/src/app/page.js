@@ -388,7 +388,7 @@ export default function Home() {
       } = supabase.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_IN' && session) {
           syncGoogleSession(session);
-          showToast('✓ Berhasil masuk dengan akun Google!');
+          // showToast('✓ Berhasil masuk dengan akun Google!');
         }
       });
 
@@ -1023,11 +1023,12 @@ export default function Home() {
     loadUserDataFromDB();
   }, [currentUser?.id_user]);
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage('');
-    }, 2800);
+  const showToast = () => {
+    // Semua notifikasi toast sementara dinonaktifkan
+    // setToastMessage(msg);
+    // setTimeout(() => {
+    //   setToastMessage('');
+    // }, 2800);
   };
 
   // Pilih produk dan gulir layar ke atas
@@ -1911,11 +1912,13 @@ const handleSaveProfile = async (e) => {
     return (
     <div className="min-h-screen bg-gray-50 text-gray-900">
       {/* NOTIFIKASI TOAST */}
+      {/*
       {toastMessage && (
         <div className="fixed top-[4.5rem] left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 backdrop-blur-sm text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-white/10 flex items-center gap-2 text-center max-w-[92vw] animate-slide-down">
           <span>{toastMessage}</span>
         </div>
       )}
+      */}
 
 
       {/* =========================================================
