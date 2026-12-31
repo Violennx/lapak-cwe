@@ -4973,7 +4973,9 @@ const handleSaveProfile = async (e) => {
 
 
       {/* BUBBLE CHAT CUSTOMER SERVICE */}
-      <CsChatWidget currentUser={currentUser} onReviewsChanged={fetchReviewsFromDB} onShowToast={showToast} onOpenProduct={handleOpenProductById} />
+      {activeNav !== 'Jual' && !editingProduct && !isRulesOpen && (
+        <CsChatWidget currentUser={currentUser} onReviewsChanged={fetchReviewsFromDB} onShowToast={showToast} onOpenProduct={handleOpenProductById} />
+      )}
         </div>
       )}
 
