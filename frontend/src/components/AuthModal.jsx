@@ -27,6 +27,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
   const [step, setStep] = useState('login');
   const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showRegPassword, setShowRegPassword] = useState(false);
@@ -66,12 +67,39 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
   useEffect(() => {
     if (!isOpen) {
       setStatusMessage({ type: '', text: '' });
+      setLoading(false);
+      setGoogleLoading(false);
       setStep('login');
       setOtpInput('');
       setShowLoginPassword(false);
       setShowRegPassword(false);
     }
   }, [isOpen]);
+
+  // Reset tombol Google saat user kembali dari halaman pilih akun Google (bfcache)
+  useEffect(() => {
+    const resetGoogleState = () => {
+      setGoogleLoading(false);
+      setStatusMessage((prev) =>
+        prev.text === 'Mengarahkan ke halaman pilih akun Google...'
+          ? { type: '', text: '' }
+          : prev
+      );
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        resetGoogleState();
+      }
+    };
+
+    window.addEventListener('pageshow', resetGoogleState);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pageshow', resetGoogleState);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
 
   if (!isOpen) return null;
@@ -141,29 +169,40 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
 
   // 2. Proses Sign in with Google Asli via Supabase OAuth
   const handleGoogleLogin = async () => {
-    setLoading(true);
+    if (loading || googleLoading) return;
+    setGoogleLoading(true);
     setStatusMessage({
       type: 'info',
       text: 'Mengarahkan ke halaman pilih akun Google...',
     });
 
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo:
-          typeof window !== 'undefined' ? window.location.origin : undefined,
-        queryParams: {
-          prompt: 'select_account',
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo:
+            typeof window !== 'undefined' ? window.location.origin : undefined,
+          queryParams: {
+            prompt: 'select_account',
+          },
         },
-      },
-    });
+      });
 
-    if (error) {
+      if (error) {
+        setStatusMessage({
+          type: 'error',
+          text: 'Gagal memulai login Google: ' + error.message,
+        });
+        setGoogleLoading(false);
+      }
+    } catch (err) {
       setStatusMessage({
         type: 'error',
-        text: 'Gagal memulai login Google: ' + error.message,
+        text:
+          'Gagal memulai login Google: ' +
+          (err?.message || 'Terjadi kesalahan jaringan'),
       });
-      setLoading(false);
+      setGoogleLoading(false);
     }
   };
 
@@ -486,6 +525,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
                   type="button"
                   onClick={() => {
                     setStatusMessage({ type: '', text: '' });
+                    setGoogleLoading(false);
                     setStep('register');
                   }}
                   className="inline-flex items-center gap-1 text-orange-600 hover:text-red-600 font-bold hover:underline cursor-pointer transition"
@@ -497,7 +537,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || googleLoading}
                 className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm shadow-orange-500/25 transition active:scale-[0.98] cursor-pointer"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2.5} />}
@@ -515,11 +555,14 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
               {/* Tombol Sign in with Google */}
               <button
                 type="button"
-                disabled={loading}
+                disabled={loading || googleLoading}
                 onClick={handleGoogleLogin}
                 className="w-full bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 disabled:opacity-60 text-gray-800 font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2.5 transition active:scale-[0.98] cursor-pointer"
               >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                {googleLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-orange-500 shrink-0" strokeWidth={2.5} />
+                ) : (
+                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                   <path
                     fill="#EA4335"
                     d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"
@@ -536,8 +579,11 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
                     fill="#34A853"
                     d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 21.1 7.4 24 12 24z"
                   />
-                </svg>
-                <span>Sign in with Google</span>
+                  </svg>
+                )}
+                <span>
+                  {googleLoading ? 'Mengarahkan ke Google...' : 'Sign in with Google'}
+                </span>
               </button>
             </form>
           )}
@@ -730,6 +776,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
                   type="button"
                   onClick={() => {
                     setStatusMessage({ type: '', text: '' });
+                    setGoogleLoading(false);
                     setStep('login');
                   }}
                   className="text-orange-600 hover:text-red-600 font-bold hover:underline cursor-pointer transition"
@@ -802,6 +849,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
                   type="button"
                   onClick={() => {
                     setStatusMessage({ type: '', text: '' });
+                    setGoogleLoading(false);
                     setStep('login');
                   }}
                   className="inline-flex items-center gap-1 text-xs text-orange-600 hover:text-red-600 font-bold hover:underline cursor-pointer transition"
