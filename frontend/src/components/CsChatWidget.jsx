@@ -15,6 +15,7 @@ import {
   Send,
   ExternalLink,
   Play,
+  AlertCircle,
 } from 'lucide-react';
 
 function formatTimeLabel(raw) {
@@ -47,6 +48,7 @@ export default function CsChatWidget({
   const [attachedFile, setAttachedFile] = useState(null);
   const [isLoadingChat, setIsLoadingChat] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   const [reviewReports, setReviewReports] = useState([]);
   const [isLoadingReports, setIsLoadingReports] = useState(false);
@@ -249,18 +251,31 @@ export default function CsChatWidget({
   const handlePickImage = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      if (typeof onShowToast === 'function')
-        onShowToast('Pilih file gambar (JPG/PNG/WEBP).');
+    const hasValidExt = /\.(jpe?g|png|webp|gif)$/i.test(file.name || '');
+    const hasValidMime = !file.type || file.type.startsWith('image/');
+    if (!hasValidExt || !hasValidMime) {
+      const msg =
+        'Hanya file berekstensi gambar (.jpg, .jpeg, .png, .webp, .gif) yang dapat dikirim.';
+      setAttachedFile(null);
+      setAttachedImage(null);
+      setUploadError(msg);
+      if (typeof onShowToast === 'function') onShowToast(msg);
       e.target.value = '';
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      if (typeof onShowToast === 'function')
-        onShowToast('Ukuran foto maksimal 2 MB.');
+      const rawMb = file.size / (1024 * 1024);
+      const sizeLabel =
+        rawMb >= 2.1 ? ` (${rawMb.toFixed(1).replace('.', ',')} MB)` : '';
+      const msg = `Ukuran foto${sizeLabel} melebihi batas maksimal 2 MB.`;
+      setAttachedFile(null);
+      setAttachedImage(null);
+      setUploadError(msg);
+      if (typeof onShowToast === 'function') onShowToast(msg);
       e.target.value = '';
       return;
     }
+    setUploadError('');
     setAttachedFile(file);
     setAttachedImage(URL.createObjectURL(file));
     e.target.value = '';
@@ -276,6 +291,7 @@ export default function CsChatWidget({
 
     try {
       setIsSending(true);
+      setUploadError('');
       if (hasImage) {
         imgUrl = await uploadImageToSupabase(attachedFile, 'cs-reports');
       }
@@ -303,11 +319,19 @@ export default function CsChatWidget({
             setConversations(convData.conversations);
           }
         }
-      } else if (typeof onShowToast === 'function') {
-        onShowToast('Gagal mengirim pesan ke CS.');
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        const msg = errData.error || 'Gagal mengirim pesan ke CS.';
+        setUploadError(msg);
+        if (typeof onShowToast === 'function') onShowToast(msg);
       }
     } catch (err) {
       console.error('Gagal mengirim pesan CS:', err);
+      const msg = err?.message
+        ? 'Gagal mengirim: ' + err.message
+        : 'Gagal mengunggah foto ke CS.';
+      setUploadError(msg);
+      if (typeof onShowToast === 'function') onShowToast(msg);
     } finally {
       setIsSending(false);
     }
@@ -716,7 +740,24 @@ export default function CsChatWidget({
                 <div ref={bottomRef} />
               </div>
 
-              {!isAdmin && attachedImage && (
+              {uploadError ? (
+                <div className="px-3 py-2 border-t border-red-200 bg-red-50/90 flex items-center gap-2 shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-red-100 border border-red-200 text-red-600 flex items-center justify-center shrink-0">
+                    <AlertCircle className="w-5 h-5" strokeWidth={2.2} />
+                  </div>
+                  <span className="text-[11px] font-semibold text-red-700 flex-1 leading-snug break-words">
+                    {uploadError}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setUploadError('')}
+                    className="w-6 h-6 rounded-full hover:bg-red-100 text-red-600 flex items-center justify-center cursor-pointer shrink-0"
+                    aria-label="Tutup peringatan"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={2.5} />
+                  </button>
+                </div>
+              ) : !isAdmin && attachedImage ? (
                 <div className="px-3 py-2 border-t border-gray-200/80 bg-orange-50/50 flex items-center gap-2 shrink-0">
                   <img
                     src={attachedImage}
@@ -738,7 +779,7 @@ export default function CsChatWidget({
                     <X className="w-3.5 h-3.5" strokeWidth={2.5} />
                   </button>
                 </div>
-              )}
+              ) : null}
 
               <form
                 onSubmit={handleSend}
