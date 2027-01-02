@@ -1885,13 +1885,16 @@ const handleSaveProfile = async (e) => {
   const viewedSellerSoldCount = viewedSellerProducts.filter(
     (item) => String(item.status || '').toLowerCase() === 'terjual'
   ).length;
+  const validViewedSellerReviews = viewedSellerReviews.filter(
+    (r) => Number(r?.rating || 0) > 0
+  );
   const viewedSellerAvgRating =
-    viewedSellerReviews.length > 0
+    validViewedSellerReviews.length > 0
       ? (
-          viewedSellerReviews.reduce((sum, r) => sum + r.rating, 0) /
-          viewedSellerReviews.length
+          validViewedSellerReviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) /
+          validViewedSellerReviews.length
         ).toFixed(1)
-      : '5.0';
+      : '0.0';
 
   // Data Pendukung untuk Halaman Detail Produk yang Sedang Dibuka
   const currentSellerProfile = selectedProduct
@@ -1910,13 +1913,16 @@ const handleSaveProfile = async (e) => {
     ? productReviews[selectedProduct.id] || []
     : [];
 
+  const validProductReviews = currentProductReviews.filter(
+    (r) => Number(r?.rating || 0) > 0
+  );
   const averageProductRating =
-    currentProductReviews.length > 0
+    validProductReviews.length > 0
       ? (
-          currentProductReviews.reduce((sum, r) => sum + r.rating, 0) /
-          currentProductReviews.length
+          validProductReviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) /
+          validProductReviews.length
         ).toFixed(1)
-      : '5.0';
+      : '0.0';
 
   // Rekomendasi Produk Serupa (Prioritas kategori sama, lalu produk lain)
   const similarProducts = selectedProduct
@@ -2528,7 +2534,7 @@ const handleSaveProfile = async (e) => {
                       <Star className="w-4 h-4 fill-amber-400 text-amber-400" strokeWidth={2} />
                     </p>
                     <p className="text-[11px] font-medium text-gray-500 mt-0.5">
-                      Rating Toko
+                      Rating Toko ({validViewedSellerReviews.length})
                     </p>
                   </div>
                   <div>
@@ -4687,14 +4693,19 @@ const handleSaveProfile = async (e) => {
                       const mySoldCount = myAllProducts.filter(
                         (item) => String(item.status || '').toLowerCase() === 'terjual'
                       ).length;
-                      const ratedItems = myAllProducts.filter((item) => Number(item.rating || 0) > 0);
+                      const myAllReviews = myAllProducts.flatMap(
+                        (item) => productReviews[item.id] || []
+                      );
+                      const validMyReviews = myAllReviews.filter(
+                        (rev) => Number(rev?.rating || 0) > 0
+                      );
                       const myAvgRating =
-                        ratedItems.length > 0
+                        validMyReviews.length > 0
                           ? (
-                              ratedItems.reduce((sum, item) => sum + Number(item.rating || 0), 0) /
-                              ratedItems.length
+                              validMyReviews.reduce((sum, rev) => sum + Number(rev.rating || 0), 0) /
+                              validMyReviews.length
                             ).toFixed(1)
-                          : '5.0';
+                          : '0.0';
                       const myFollowersCount = Number(
                         sellerFollowers?.[currentUser.name] ??
                           currentUser.jumlah_pengikut ??
@@ -4811,7 +4822,7 @@ const handleSaveProfile = async (e) => {
                                     <Star className="w-4 h-4 fill-amber-400 text-amber-400" strokeWidth={2} />
                                   </p>
                                   <p className="text-[11px] font-medium text-gray-500 mt-0.5">
-                                    Rating Lapak
+                                    Rating Lapak ({validMyReviews.length})
                                   </p>
                                 </div>
                                 <div>
