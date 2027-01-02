@@ -23,6 +23,7 @@ export async function GET() {
         u.foto_qris AS qrisImage,
         u.foto_profil AS sellerAvatar,
         u.alamat AS sellerCity,
+        u.bio AS sellerBio,
         (SELECT COUNT(*) FROM followers f WHERE f.id_user_diikuti = u.id_user) AS sellerFollowers,
         (
           SELECT cr.id_pembeli 

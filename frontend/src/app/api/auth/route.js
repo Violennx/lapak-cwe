@@ -32,7 +32,7 @@ export async function POST(request) {
       }
 
       const [existing] = await pool.query(
-        'SELECT id_user, nama, email, no_hp, foto_profil, foto_qris, alamat, status_akun, role FROM users WHERE LOWER(email) = ?',
+        'SELECT id_user, nama, email, no_hp, foto_profil, foto_qris, alamat, bio, status_akun, role FROM users WHERE LOWER(email) = ?',
         [email]
       );
 
@@ -73,6 +73,7 @@ export async function POST(request) {
           foto_profil: avatar || '',
           foto_qris: null,
           alamat: 'Kampus CWE',
+          bio: '',
           status_akun: 'aktif',
         };
       }
@@ -90,6 +91,7 @@ export async function POST(request) {
           email: userRow.email,
           phone: userRow.no_hp || '',
           city: userRow.alamat || 'Kampus CWE',
+          bio: userRow.bio || '',
           avatar: userRow.foto_profil || avatar || '',
           foto_qris: userRow.foto_qris || '',
           loginMethod: 'Google',
@@ -408,7 +410,7 @@ export async function POST(request) {
       }
 
       const [rows] = await pool.query(
-        'SELECT id_user, nama, email, password, no_hp, foto_profil, foto_qris, alamat, status_akun, role FROM users WHERE LOWER(email) = ?',
+        'SELECT id_user, nama, email, password, no_hp, foto_profil, foto_qris, alamat, bio, status_akun, role FROM users WHERE LOWER(email) = ?',
         [email]
       );
 
@@ -469,6 +471,7 @@ export async function POST(request) {
           email: dbUser.email,
           phone: dbUser.no_hp || '',
           city: dbUser.alamat || 'Bekasi',
+          bio: dbUser.bio || '',
           avatar: dbUser.foto_profil || '',
           foto_qris: dbUser.foto_qris || '',
           loginMethod: 'Email',

@@ -597,6 +597,7 @@ export default function Home() {
     name: '',
     phone: '',
     city: '',
+    bio: '',
     avatar: '',
   });
   const [avatarFile, setAvatarFile] = useState(null);
@@ -1009,6 +1010,7 @@ export default function Home() {
               email: dbUser.email,
               phone: dbUser.no_hp || '',
               city: dbUser.alamat || 'Kampus CWE',
+              bio: dbUser.bio || '',
               avatar: dbUser.foto_profil || prev?.avatar || '',
               status_akun: dbUser.status_akun || 'aktif',
               jumlah_pengikut: dbUser.jumlah_pengikut ?? 0,
@@ -1284,6 +1286,7 @@ export default function Home() {
       name: currentUser.name || '',
       phone: currentUser.phone || '',
       city: currentUser.city || '',
+      bio: currentUser.bio || '',
       avatar: currentUser.avatar || '',
     });
     setIsEditProfileOpen(true);
@@ -1334,6 +1337,7 @@ const handleSaveProfile = async (e) => {
         nama: editProfileForm.name.trim(),
         no_hp: editProfileForm.phone.trim(),
         alamat: editProfileForm.city.trim(),
+        bio: (editProfileForm.bio || '').trim(),
         foto_profil: finalAvatarUrl.startsWith('blob:') ? '' : finalAvatarUrl,
         foto_qris: currentUser.qrisImage || '',
       }),
@@ -1351,6 +1355,7 @@ const handleSaveProfile = async (e) => {
       name: editProfileForm.name.trim(),
       phone: editProfileForm.phone.trim(),
       city: editProfileForm.city.trim(),
+      bio: (editProfileForm.bio || '').trim(),
       avatar: finalAvatarUrl || prev?.avatar,
     };
     if (typeof window !== 'undefined') {
@@ -1832,14 +1837,22 @@ const handleSaveProfile = async (e) => {
     const sellerProd = productList.find(
       (p) => p.store === sellerName && p.sellerAvatar
     );
+    const isCurrentSeller =
+      Boolean(currentUser && currentUser.name === sellerName) &&
+      (!sellerProd?.id_user || Number(sellerProd.id_user) === Number(currentUser.id_user));
+    const dbBio = isCurrentSeller
+      ? currentUser.bio || ''
+      : sellerProd?.sellerBio || '';
+    const hasDbRecord = Boolean(sellerProd || isCurrentSeller);
     const dbAvatar =
       sellerProd?.sellerAvatar ||
-      (currentUser && currentUser.name === sellerName ? currentUser.avatar : '');
+      (isCurrentSeller ? currentUser.avatar : '');
 
     if (defaultSellerProfiles[sellerName]) {
       return {
         ...defaultSellerProfiles[sellerName],
         avatar: dbAvatar || defaultSellerProfiles[sellerName].avatar || '',
+        bio: hasDbRecord ? dbBio : defaultSellerProfiles[sellerName].bio || '',
       };
     }
 
@@ -1848,7 +1861,7 @@ const handleSaveProfile = async (e) => {
       joinedText: 'Bergabung baru-baru ini',
       verified: true,
       campusInfo: sellerProd?.sellerCity || currentUser?.city || 'Mahasiswa Aktif · Kampus CWE',
-      bio: `Lapak resmi ${sellerName} di Lapak CWE. Siap COD area kampus & pembayaran QRIS.`,
+      bio: dbBio,
       avatar: dbAvatar,
     };
   };
@@ -2122,6 +2135,31 @@ const handleSaveProfile = async (e) => {
                     strokeWidth={1.9}
                   />
                 </div>
+              </div>
+
+              {/* Bio */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs sm:text-sm font-bold text-gray-900">
+                    Bio
+                  </label>
+                  <span className="text-[11px] font-medium text-gray-400">
+                    {(editProfileForm.bio || '').length}/200
+                  </span>
+                </div>
+                <textarea
+                  rows={3}
+                  maxLength={200}
+                  value={editProfileForm.bio || ''}
+                  onChange={(e) =>
+                    setEditProfileForm({
+                      ...editProfileForm,
+                      bio: e.target.value,
+                    })
+                  }
+                  placeholder="Tulis deskripsi singkat lapakmu (opsional)..."
+                  className="w-full bg-white text-gray-900 placeholder:text-gray-400 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 transition resize-none leading-relaxed"
+                />
               </div>
 
               {/* Tombol Simpan */}
@@ -2468,8 +2506,8 @@ const handleSaveProfile = async (e) => {
                   </div>
                 </div>
 
-                {viewedSellerInfo?.bio && (
-                  <p className="text-xs sm:text-sm text-gray-700 bg-gray-50 rounded-xl p-3.5 border border-gray-100 leading-relaxed">
+                {viewedSellerInfo?.bio?.trim() && (
+                  <p className="text-xs sm:text-sm text-gray-700 bg-gray-50 rounded-xl p-3.5 border border-gray-100 leading-relaxed whitespace-pre-line break-words">
                     {viewedSellerInfo.bio}
                   </p>
                 )}
@@ -4752,10 +4790,11 @@ const handleSaveProfile = async (e) => {
                                 </button>
                               </div>
 
-                              <div className="bg-gray-50 border border-gray-100 rounded-xl p-3.5 text-xs text-gray-700 leading-relaxed">
-                                {currentUser.bio ||
-                                  'Lapak resmi ' + currentUser.name + ' di Lapak CWE. Siap COD di area kampus maupun titik temu yang disepakati.'}
-                              </div>
+                              {currentUser.bio?.trim() && (
+                                <div className="bg-gray-50 border border-gray-100 rounded-xl p-3.5 text-xs text-gray-700 leading-relaxed whitespace-pre-line break-words">
+                                  {currentUser.bio}
+                                </div>
+                              )}
 
                               <div className="grid grid-cols-3 divide-x divide-gray-200 border border-gray-200/80 rounded-2xl py-3 text-center bg-gray-50/70">
                                 <div>
